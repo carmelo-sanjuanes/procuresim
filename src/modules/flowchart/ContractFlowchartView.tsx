@@ -653,7 +653,7 @@ export const ContractFlowchartView: React.FC = () => {
   );
 
   // Alternativas activas según el régimen verificado y, en Ley 80, según la cuantía determinada
-  const nivelCuantia: NivelCuantia = analisisCuantia.esMayorCuantia ? 'MAYOR' : analisisCuantia.esMinimaCuantia ? 'MINIMA' : 'MENOR';
+  const nivelCuantia: NivelCuantia = analisisCuantia.esMayorCuantia ? 'MAYOR' : analisisCuantia.esMenorCuantia ? 'MENOR' : 'MINIMA';
   const alternativasActivas =
     regimenSeleccionado === 'MANUAL_PROPIO'
       ? ALTERNATIVAS_MANUAL_PROPIO
@@ -666,6 +666,7 @@ export const ContractFlowchartView: React.FC = () => {
   const presupuestoUsuario = parseFloat((valorCdp || '0').replace(/\D/g, '')) || 0;
   const valorAdjudicado = Math.round(((presupuestoUsuario || 400000000) * 0.9875) / 1000) * 1000;
   const valorSegundoOferente = Math.round((valorAdjudicado * 370) / 395 / 1000) * 1000;
+  const valorTercerOferente = Math.round((valorAdjudicado * 405) / 395 / 1000) * 1000;
   const fmtCOP = (n: number) => '$' + n.toLocaleString('es-CO');
   const pasoAdicion = Math.pow(10, Math.max(0, Math.floor(Math.log10(valorAdjudicado)) - 1));
   const adicionLegal = Math.round((valorAdjudicado * 0.3) / pasoAdicion) * pasoAdicion;
@@ -1207,8 +1208,8 @@ export const ContractFlowchartView: React.FC = () => {
                   id: 'mirada-preventiva',
                   pasoDestino: 7,
                   titulo: '5. La Mirada Preventiva (3 Cuidados y Blindaje)',
-                  detalle: alternativaSeleccionada ? `Ruta adoptada: ${alternativaSeleccionada.titulo} (Cuidados fiscal, proponente y operativo activos)` : 'Pendiente definir la ruta legal blindada ante entes de control.',
-                  completado: Boolean(alternativaSeleccionada),
+                  detalle: alternativaSeleccionada && analisisCuantia.valorDefinido ? `Ruta adoptada: ${alternativaSeleccionada.titulo} (Cuidados fiscal, proponente y operativo activos)` : 'Pendiente definir la ruta legal blindada ante entes de control.',
+                  completado: Boolean(alternativaSeleccionada) && analisisCuantia.valorDefinido,
                   accionTexto: alternativaSeleccionada ? 'Ver blindaje preventivo' : 'Elegir ruta jurídica →'
                 },
                 {
@@ -2405,7 +2406,7 @@ export const ContractFlowchartView: React.FC = () => {
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-slate-700">Análisis Matemático de Cuantía (SMMLV 2026: ${SMMLV_2026.toLocaleString('es-CO')}):</span>
                   <span className="font-mono text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded font-black border border-emerald-200">
-                    {analisisCuantia.smmlvCalculado.toLocaleString('es-CO')} SMMLV
+                    {analisisCuantia.valorDefinido ? analisisCuantia.smmlvCalculado.toLocaleString('es-CO', { maximumFractionDigits: 3 }) : '—'} SMMLV
                   </span>
                 </div>
                 <div className="text-slate-600 space-y-1">
@@ -2513,7 +2514,7 @@ export const ContractFlowchartView: React.FC = () => {
                     <span>Ruta Determinada Matemáticamente (Ley 1150 / SMMLV 2026: ${SMMLV_2026.toLocaleString('es-CO')}):</span>
                   </div>
                   <span className="font-mono text-emerald-800 font-bold bg-white px-2 py-0.5 rounded border border-emerald-200">
-                    {analisisCuantia.smmlvCalculado.toLocaleString('es-CO')} SMMLV
+                    {analisisCuantia.valorDefinido ? analisisCuantia.smmlvCalculado.toLocaleString('es-CO', { maximumFractionDigits: 3 }) : '—'} SMMLV
                   </span>
                 </div>
                 <p className="text-[11px] text-emerald-900 leading-snug">
@@ -3779,7 +3780,7 @@ export const ContractFlowchartView: React.FC = () => {
                               3. CONSORCIO ANDINO 2026
                               <span className="text-[10px] text-slate-500 block font-normal">Unión Temporal</span>
                             </td>
-                            <td className="py-3 font-mono text-slate-700">$405.000.000</td>
+                            <td className="py-3 font-mono text-slate-700">{fmtCOP(valorTercerOferente)}</td>
                             <td className="py-3"><span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">CUMPLE</span></td>
                             <td className="py-3 font-mono">54.20 pts</td>
                             <td className="py-3 font-mono">30.00 pts</td>
@@ -3821,7 +3822,7 @@ export const ContractFlowchartView: React.FC = () => {
                               3. CONSORCIO ANDINO 2026
                               <span className="text-[10px] text-slate-500 block font-normal">Unión Temporal</span>
                             </td>
-                            <td className="py-3 font-mono text-slate-700">$405.000.000</td>
+                            <td className="py-3 font-mono text-slate-700">{fmtCOP(valorTercerOferente)}</td>
                             <td className="py-3"><span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">CUMPLE</span></td>
                             <td className="py-3 font-mono">54.20 pts</td>
                             <td className="py-3 font-mono">30.00 pts</td>
@@ -3859,7 +3860,7 @@ export const ContractFlowchartView: React.FC = () => {
                                 Póliza expedida 11:30 AM (Cierre 10:00 AM) • Insubsanable Art. 5 Ley 1882
                               </span>
                             </td>
-                            <td className="py-3 font-mono text-slate-700">$405.000.000</td>
+                            <td className="py-3 font-mono text-slate-700">{fmtCOP(valorTercerOferente)}</td>
                             <td className="py-3"><span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-bold">NO CUMPLE</span></td>
                             <td className="py-3 font-mono text-slate-400">0.00 pts</td>
                             <td className="py-3 font-mono text-slate-400">0.00 pts</td>
@@ -3899,7 +3900,7 @@ export const ContractFlowchartView: React.FC = () => {
                                 Alerta SIC/CCE: Cartelización digital • Copias a SIC y Fiscalía (Art. 410A C.P.)
                               </span>
                             </td>
-                            <td className="py-3 font-mono text-slate-700">$405.000.000</td>
+                            <td className="py-3 font-mono text-slate-700">{fmtCOP(valorTercerOferente)}</td>
                             <td className="py-3"><span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-bold">NO HABILITADO</span></td>
                             <td className="py-3 font-mono text-slate-400">0.00 pts</td>
                             <td className="py-3 font-mono text-slate-400">0.00 pts</td>
@@ -3939,7 +3940,7 @@ export const ContractFlowchartView: React.FC = () => {
                               3. CONSORCIO ANDINO 2026
                               <span className="text-[10px] text-slate-500 block font-normal">Unión Temporal</span>
                             </td>
-                            <td className="py-3 font-mono text-slate-700">$405.000.000</td>
+                            <td className="py-3 font-mono text-slate-700">{fmtCOP(valorTercerOferente)}</td>
                             <td className="py-3"><span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">CUMPLE</span></td>
                             <td className="py-3 font-mono">54.20 pts</td>
                             <td className="py-3 font-mono">30.00 pts</td>
@@ -3975,7 +3976,7 @@ export const ContractFlowchartView: React.FC = () => {
                               3. CONSORCIO ANDINO 2026
                               <span className="text-[10px] text-slate-500 block font-normal">Unión Temporal</span>
                             </td>
-                            <td className="py-3 font-mono text-slate-700">$405.000.000</td>
+                            <td className="py-3 font-mono text-slate-700">{fmtCOP(valorTercerOferente)}</td>
                             <td className="py-3"><span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">CUMPLE</span></td>
                             <td className="py-3 font-mono">54.20 pts</td>
                             <td className="py-3 font-mono">30.00 pts</td>

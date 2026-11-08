@@ -12,6 +12,8 @@ export interface AnalisisCuantia {
   esMayorCuantia: boolean;
   plazoEstimadoDiasHabiles: number;
   explicacionJuridica: string;
+  /** false cuando no hay un valor estimado utilizable (vacío, 0, negativo o fuera de rango) */
+  valorDefinido: boolean;
 }
 
 export interface RiesgoConpesTerritorial {
@@ -38,9 +40,34 @@ export class DynamicRiskAndThresholdsEngine {
     regimenLegal: 'LEY_80' | 'MANUAL_PROPIO' | 'MULTILATERAL' = 'LEY_80',
     presupuestoAnualEntidadCOP = 0
   ): AnalisisCuantia {
-    const valor = Math.max(0, presupuestoCOP || 0);
-    const smmlv = Math.round((valor / this.SMMLV_2026) * 10) / 10;
+    const valorBruto = Number(presupuestoCOP);
+    // Valor utilizable: numérico, mayor que 0 y dentro de un rango verosímil (<= 1 cuatrillón de COP)
+    const valorDefinido = Number.isFinite(valorBruto) && valorBruto > 0 && valorBruto <= 1e15;
+    const valor = valorDefinido ? valorBruto : 0;
+    const smmlvExacto = valor / this.SMMLV_2026;
+    // Un decimal desde 1 SMMLV; por debajo, 3 decimales (un valor positivo nunca se muestra como "0")
+    const smmlv = !valorDefinido
+      ? 0
+      : smmlvExacto >= 1
+      ? Math.round(smmlvExacto * 10) / 10
+      : Math.max(0.001, Math.round(smmlvExacto * 1000) / 1000);
     const catNorm = categoriaEntidad.toLowerCase();
+
+    // Sin valor estimado no se puede determinar cuantía ni modalidad: se pide el dato en vez de asumir una ruta
+    if (!valorDefinido) {
+      return {
+        presupuestoCOP: 0,
+        smmlvCalculado: 0,
+        categoriaEntidad,
+        modalidadLegalSugerida: 'Por definir: ingresa el valor estimado del contrato',
+        esMinimaCuantia: false,
+        esMenorCuantia: false,
+        esMayorCuantia: false,
+        plazoEstimadoDiasHabiles: 0,
+        explicacionJuridica: 'Aún no hay un valor estimado válido (debe ser mayor que $0). La modalidad depende de la cuantía en SMMLV; ingresa el valor o el CDP para determinarla.',
+        valorDefinido: false
+      };
+    }
 
     // Si es Manual Propio (E.S.P., E.S.E., Universidad)
     if (regimenLegal === 'MANUAL_PROPIO') {
@@ -54,6 +81,7 @@ export class DynamicRiskAndThresholdsEngine {
         esMenorCuantia: esMenor,
         esMayorCuantia: !esMenor,
         plazoEstimadoDiasHabiles: esMenor ? 15 : 25,
+        valorDefinido: true,
         explicacionJuridica: `Bajo Manual de Contratación Propio, ${smmlv} SMMLV se tramitan según los rangos internos de la entidad con principios del Art. 209 C.P.`
       };
     }
@@ -111,6 +139,7 @@ export class DynamicRiskAndThresholdsEngine {
       esMenorCuantia: esMenor,
       esMayorCuantia: esMayor,
       plazoEstimadoDiasHabiles: plazo,
+      valorDefinido: true,
       explicacionJuridica: explicacion
     };
   }
