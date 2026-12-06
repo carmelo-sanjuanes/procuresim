@@ -57,8 +57,8 @@ export function construirLineaTiempo(cEntrada: Record<string, string>, actasEntr
     add({ id: 'term', titulo: 'Terminación del contrato', fecha: terminacion, tipo: c.l_term ? 'ENTRADA' : 'CALCULADO', paso: 28, campo: c.l_term ? 'l_term' : undefined, nota: c.l_term ? undefined : `Estimada: inicio + ${plazo} mes(es)` });
     const l = plazosLiquidacion(terminacion);
     add({ id: 'liqb', titulo: 'Plazo de liquidación de común acuerdo', fecha: l.bilateralHasta, tipo: 'CALCULADO', paso: 28, nota: 'Supletivo: si tu contrato fija otro, prevalece' });
-    add({ id: 'liqu', titulo: 'Plazo de liquidación unilateral', fecha: l.unilateralHasta, tipo: 'CALCULADO', paso: 28, nota: 'Supletivo: verifícalo' });
-    add({ id: 'rup', titulo: 'Registrar la experiencia en el RUP (renovación)', fecha: quintoHabilDeAbril(terminacion), tipo: 'CALCULADO', paso: 28, nota: 'Quinto día hábil de abril: verifícalo' });
+    add({ id: 'liqu', titulo: 'Plazo de liquidación unilateral', fecha: l.unilateralHasta, tipo: 'CALCULADO', paso: 28, nota: 'Supletivo (Art. 11 Ley 1150 de 2007)' });
+    add({ id: 'rup', titulo: 'Registrar la experiencia en el RUP (renovación)', fecha: quintoHabilDeAbril(terminacion), tipo: 'CALCULADO', paso: 28, nota: 'Quinto día hábil de abril (Art. 2.2.1.1.1.5.1 Dcto. 1082 de 2015)' });
   }
 
   // Coherencia entre fechas digitadas

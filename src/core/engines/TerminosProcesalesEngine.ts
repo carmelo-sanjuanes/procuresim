@@ -163,7 +163,7 @@ export const TerminosProcesalesEngine = {
           id: 'ADENDAS',
           titulo: 'Último día para expedir adendas',
           regla: `Hasta ${P.ADENDAS_ANTES_CIERRE} días hábiles antes del cierre del proceso. Después de ese día no se pueden expedir adendas.`,
-          baseLegal: 'Ley 1882 de 2018 (el artículo exacto no pudo confirmarse en esta ronda; verifícalo)',
+          baseLegal: 'Art. 2.2.1.1.2.2.1 Decreto 1082 de 2015 y Ley 1882 de 2018 (3 días hábiles en licitación pública)',
           fechaBase: f.cierre ?? '',
           etiquetaBase: 'Fecha de cierre'
         },

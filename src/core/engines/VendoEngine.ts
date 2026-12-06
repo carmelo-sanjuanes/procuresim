@@ -424,11 +424,25 @@ export function calcularActa(a: ActaPago, c: Record<string, string>): ResultadoA
   return { bruto: a.bruto, amortizacion, estampillas, contribucion, neto: a.bruto - amortizacion - estampillas - contribucion };
 }
 
-export function evaluarAdicion(valorInicial: number, anio: number, adicion: number): { smmlvInicial: number; smmlvAdicion: number; pct: number; ok: boolean; maximoCOP: number } | null {
+export function evaluarAdicion(
+  valorInicial: number,
+  anio: number,
+  adicion: number,
+  anioAdicion = 2026
+): { smmlvInicial: number; smmlvAdicion: number; pct: number; ok: boolean; maximoCOP: number } | null {
   if (!(valorInicial > 0) || !(adicion >= 0)) return null;
-  const smmlv = smmlvDelAnio(anio || new Date().getFullYear());
-  const pct = (adicion / valorInicial) * 100;
-  return { smmlvInicial: valorInicial / smmlv, smmlvAdicion: adicion / smmlv, pct, ok: pct <= 50, maximoCOP: valorInicial * 0.5 };
+  const smmlvIni = smmlvDelAnio(anio || anioAdicion);
+  const smmlvAdi = smmlvDelAnio(anioAdicion);
+  const smmlvInicial = valorInicial / smmlvIni;
+  const smmlvAdicion = adicion / smmlvAdi;
+  const pct = (smmlvAdicion / smmlvInicial) * 100;
+  return {
+    smmlvInicial,
+    smmlvAdicion,
+    pct,
+    ok: smmlvAdicion <= smmlvInicial * 0.5 + 1e-9,
+    maximoCOP: Math.round(smmlvInicial * 0.5 * smmlvAdi)
+  };
 }
 
 export function calcularMulta(valor: number, pctDiario: number, dias: number, topePct: number): { multa: number; tope: number; aplicaTope: boolean } | null {

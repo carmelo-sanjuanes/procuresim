@@ -105,7 +105,7 @@ export const GuidedWorkflowBar: React.FC<GuidedWorkflowBarProps> = ({ onAbrirMis
           pildoraPedagogica: 'La Ley 1882 de 2018 prohibió modificar los pliegos a menos de 3 días hábiles del cierre de ofertas para evitar que las entidades beneficien a proponentes afines a última hora.',
           retoEntrenamiento: 'Consulta las observaciones radicadas por SANJUANÉS SOLUCIONES o INGELECGROUP BIC solicitando ampliar el plazo y ajustar la experiencia.',
           errorComun: 'Responder observaciones con evasivas tipo "estése a lo dispuesto en el pliego" en lugar de motivación técnica y jurídica.',
-          baseLegal: 'Art. 4 de la Ley 1882 de 2018 y Decreto 1082/2015.'
+          baseLegal: 'Art. 2.2.1.1.2.2.1 del Decreto 1082 de 2015 y Ley 1882 de 2018.'
         };
       case 3:
         return {

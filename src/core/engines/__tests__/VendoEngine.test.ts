@@ -199,6 +199,13 @@ describe('VendoEngine — oferta económica, flujo de caja, adiciones, multas y 
     const excedida = evaluarAdicion(100_000_000, 2026, 50_000_001);
     expect(excedida!.ok).toBe(false);
 
+    // Contrato de 2024 ($130M = 100 SMMLV de 2024) adicionado en 2026 (tope 50 SMMLV de 2026 = $87.545.250)
+    const interanual = evaluarAdicion(130_000_000, 2024, 87_545_250, 2026);
+    expect(interanual!.smmlvInicial).toBeCloseTo(100, 5);
+    expect(interanual!.smmlvAdicion).toBeCloseTo(50, 5);
+    expect(interanual!.ok).toBe(true);
+    expect(interanual!.maximoCOP).toBe(87_545_250);
+
     expect(evaluarAdicion(0, 2026, 1000)).toBeNull();
   });
 
