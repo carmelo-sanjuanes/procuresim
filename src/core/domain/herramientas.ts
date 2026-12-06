@@ -88,3 +88,9 @@ export const EVENTO_ABRIR_PLATAFORMA = 'procuresim:abrir-plataforma';
 export function abrirPlataforma(vista: import('./plataformas').VistaPlataforma): void {
   window.dispatchEvent(new CustomEvent(EVENTO_ABRIR_PLATAFORMA, { detail: { vista } }));
 }
+
+/** Datos del caso en curso que una plataforma simulada puede usar para no mostrar datos de demostración. */
+export interface ContextoCompra { entidad?: string; nit?: string; cantidad?: number; departamento?: string }
+let contextoCompra: ContextoCompra = {};
+export function fijarContextoCompra(c: ContextoCompra): void { contextoCompra = c || {}; }
+export function obtenerContextoCompra(): ContextoCompra { return contextoCompra; }

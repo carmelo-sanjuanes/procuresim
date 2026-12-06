@@ -3,6 +3,7 @@ import { SMMLV_2026 } from '../domain/constants';
 // Alcance Nacional para los 1.103 municipios y 32 departamentos de Colombia
 
 export interface AnalisisCuantia {
+  valorDefinido: boolean;
   presupuestoCOP: number;
   smmlvCalculado: number;
   categoriaEntidad: string;
@@ -12,8 +13,6 @@ export interface AnalisisCuantia {
   esMayorCuantia: boolean;
   plazoEstimadoDiasHabiles: number;
   explicacionJuridica: string;
-  /** false cuando no hay un valor estimado utilizable (vacío, 0, negativo o fuera de rango) */
-  valorDefinido: boolean;
 }
 
 export interface RiesgoConpesTerritorial {
@@ -40,39 +39,38 @@ export class DynamicRiskAndThresholdsEngine {
     regimenLegal: 'LEY_80' | 'MANUAL_PROPIO' | 'MULTILATERAL' = 'LEY_80',
     presupuestoAnualEntidadCOP = 0
   ): AnalisisCuantia {
-    const valorBruto = Number(presupuestoCOP);
-    // Valor utilizable: numérico, mayor que 0 y dentro de un rango verosímil (<= 1 cuatrillón de COP)
-    const valorDefinido = Number.isFinite(valorBruto) && valorBruto > 0 && valorBruto <= 1e15;
-    const valor = valorDefinido ? valorBruto : 0;
-    const smmlvExacto = valor / this.SMMLV_2026;
-    // Un decimal desde 1 SMMLV; por debajo, 3 decimales (un valor positivo nunca se muestra como "0")
-    const smmlv = !valorDefinido
-      ? 0
-      : smmlvExacto >= 1
-      ? Math.round(smmlvExacto * 10) / 10
-      : Math.max(0.001, Math.round(smmlvExacto * 1000) / 1000);
-    const catNorm = categoriaEntidad.toLowerCase();
+    const valorValido =
+      typeof presupuestoCOP === 'number' &&
+      Number.isFinite(presupuestoCOP) &&
+      presupuestoCOP > 0 &&
+      presupuestoCOP <= 1e15;
 
-    // Sin valor estimado no se puede determinar cuantía ni modalidad: se pide el dato en vez de asumir una ruta
-    if (!valorDefinido) {
+    if (!valorValido) {
       return {
+        valorDefinido: false,
         presupuestoCOP: 0,
         smmlvCalculado: 0,
         categoriaEntidad,
-        modalidadLegalSugerida: 'Por definir: ingresa el valor estimado del contrato',
+        modalidadLegalSugerida: 'Por definir (ingresa un presupuesto oficial válido)',
         esMinimaCuantia: false,
         esMenorCuantia: false,
         esMayorCuantia: false,
         plazoEstimadoDiasHabiles: 0,
-        explicacionJuridica: 'Aún no hay un valor estimado válido (debe ser mayor que $0). La modalidad depende de la cuantía en SMMLV; ingresa el valor o el CDP para determinarla.',
-        valorDefinido: false
+        explicacionJuridica: 'No se ha definido un presupuesto oficial válido (debe ser mayor a $0 y hasta $1.000 billones COP). Ingresa el monto para determinar la cuantía y la modalidad aplicable.'
       };
     }
+
+    const valor = presupuestoCOP;
+    const smmlvCrudo = valor / this.SMMLV_2026;
+    const smmlv = smmlvCrudo >= 0.1 ? Math.round(smmlvCrudo * 10) / 10 : smmlvCrudo;
+    const catNorm = categoriaEntidad.toLowerCase();
+    const smmlvTxt = smmlv < 0.1 ? 'menos de 0,1' : smmlv.toLocaleString('es-CO');
 
     // Si es Manual Propio (E.S.P., E.S.E., Universidad)
     if (regimenLegal === 'MANUAL_PROPIO') {
       const esMenor = smmlv <= 500;
       return {
+        valorDefinido: true,
         presupuestoCOP: valor,
         smmlvCalculado: smmlv,
         categoriaEntidad: 'Régimen Especial - Derecho Privado',
@@ -81,8 +79,7 @@ export class DynamicRiskAndThresholdsEngine {
         esMenorCuantia: esMenor,
         esMayorCuantia: !esMenor,
         plazoEstimadoDiasHabiles: esMenor ? 15 : 25,
-        valorDefinido: true,
-        explicacionJuridica: `Bajo Manual de Contratación Propio, ${smmlv} SMMLV se tramitan según los rangos internos de la entidad con principios del Art. 209 C.P.`
+        explicacionJuridica: `Bajo Manual de Contratación Propio, ${smmlvTxt} SMMLV se tramitan según los rangos internos de la entidad con principios del Art. 209 C.P. Los rangos los fija tu manual, no la ley: este simulador usa un umbral ilustrativo de 500 SMMLV (hasta 500: solicitud privada de ofertas; más de 500: convocatoria pública). Reemplázalo por el de tu manual.`
       };
     }
 
@@ -118,19 +115,20 @@ export class DynamicRiskAndThresholdsEngine {
 
     let modalidad = 'Selección Abreviada de Menor Cuantía';
     let plazo = 25;
-    let explicacion = `El valor de ${smmlv} SMMLV se clasifica en Menor Cuantía (tope: ${topeMenorCuantiaSMMLV} SMMLV, ${origenTope}). Permite convocatoria limitada a Mipymes.`;
+    let explicacion = `El valor de ${smmlvTxt} SMMLV se clasifica en Menor Cuantía (tope: ${topeMenorCuantiaSMMLV} SMMLV, ${origenTope}). Permite convocatoria limitada a Mipymes.`;
 
     if (esMinima) {
       modalidad = 'Mínima Cuantía (Art. 2 num. 5 Ley 1150)';
       plazo = 5;
-      explicacion = `El valor (${smmlv} SMMLV) es inferior al 10% de la menor cuantía (${topeMinimaCuantiaSMMLV} SMMLV). Trámite ágil y simplificado: no exige RUP obligatorio y adjudica al menor precio.`;
+      explicacion = `El valor (${smmlvTxt} SMMLV) es inferior al 10% de la menor cuantía (${topeMinimaCuantiaSMMLV} SMMLV). Trámite ágil y simplificado: no exige RUP obligatorio y adjudica al menor precio.`;
     } else if (esMayor) {
       modalidad = 'Licitación Pública (Art. 2 num. 1 Ley 1150)';
       plazo = 45;
-      explicacion = `El valor (${smmlv} SMMLV) supera el tope de menor cuantía (${topeMenorCuantiaSMMLV} SMMLV). Es obligatorio adelantar Licitación Pública con pliegos tipo CCE.`;
+      explicacion = `El valor (${smmlvTxt} SMMLV) supera el tope de menor cuantía (${topeMenorCuantiaSMMLV} SMMLV). Es obligatorio adelantar Licitación Pública con pliegos tipo CCE.`;
     }
 
     return {
+      valorDefinido: true,
       presupuestoCOP: valor,
       smmlvCalculado: smmlv,
       categoriaEntidad,
@@ -139,7 +137,6 @@ export class DynamicRiskAndThresholdsEngine {
       esMenorCuantia: esMenor,
       esMayorCuantia: esMayor,
       plazoEstimadoDiasHabiles: plazo,
-      valorDefinido: true,
       explicacionJuridica: explicacion
     };
   }

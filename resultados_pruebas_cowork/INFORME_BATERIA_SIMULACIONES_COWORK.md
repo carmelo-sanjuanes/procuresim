@@ -176,3 +176,93 @@ Entradas hostiles (Playwright, script `adv.cjs`): estado guardado corrupto o con
 **Resistió sin cambios:** comillas e inyección en la consulta (se escapan), HTML/JS en textos (no se ejecuta; 0 diálogos), respuesta 500/HTML/objeto de error (mensaje de error), doble clic en Buscar, números hostiles en adición, multa y actas (sin caída), fechas como 0001 y 9999.
 
 **Pendiente menor:** cifras absurdamente grandes se muestran tal cual (p. ej. un valor de 10^21); no rompen nada.
+
+
+## Hermes C1 — hallazgos triados y corregidos (13-nov-2026)
+
+Hermes completó C1 (con observaciones). Resultado de la revisión:
+
+| Hallazgo de Hermes | Veredicto | Corrección |
+|---|---|---|
+| Oferta de CONSORCIO ANDINO 2026 en $405.000.000 con presupuesto de $12.000 M | **Defecto real**: valor fijo en la tabla de evaluación (válido solo para 400 M) | Ahora es proporcional al presupuesto (`valorTercerOferente`); lo mismo para CONSTRUCTORA LOW COST ($189 M fijo → `valorBajoOferente`) |
+| $1 se muestra como «0 SMMLV» | **Defecto real** (redondeo a 0,1) | Muestra «< 0,1 SMMLV» y el texto jurídico «menos de 0,1 SMMLV» |
+| $0: se oculta el análisis sin aviso | **Defecto real** | Aviso «Ingresa un valor mayor que 0 para determinar la cuantía y la modalidad» |
+| Sin valor: «Ruta adoptada: Mínima Cuantía» (estado obsoleto) | **Defecto real** (0 SMMLV se clasificaba como mínima cuantía) | Sin valor la ruta queda en nivel neutro (menor), no en mínima cuantía |
+| $85.000 M: 48.546,3 SMMLV, licitación | OK; el segundo texto salía sin formato («48546.3») | Ambos con formato es-CO |
+| Entrada hostil, consola, móvil, cierre/reapertura | NO VERIFICADO por Hermes | Pendiente (C1 sigue sin cerrarse) |
+
+Verificado con Playwright (`hermes_fix.cjs`): 85.000 M → «48.546,3 SMMLV» ×2; $1 → «< 0,1» y «0,1»; $0 → aviso y sin análisis; vacío → sin «Mínima Cuantía»; sin errores de página.
+
+
+## C2 — Concurso de méritos (interventoría), ejecutado el 13-nov-2026
+
+Caso: interventoría técnica, administrativa y financiera de la pavimentación de 4 km (Alcaldía de Neiva); estrés con honorarios de $4.800.000.000 (2.741,4 SMMLV).
+
+| Verificación | Antes | Después |
+|---|---|---|
+| Modalidad sugerida | **FALLO**: Licitación Pública («Es obligatorio adelantar Licitación Pública»), sin ninguna alternativa de concurso de méritos | Concurso de Méritos (Art. 2 num. 3 Ley 1150), recomendada; sin subasta ni catálogo; texto explica que la cuantía no cambia la modalidad |
+| Evaluación | **FALLO**: tabla de «Económico (60)» con puntaje por precio | Tabla técnica (puntaje /100), propuesta económica en sobre cerrado, solo se abre la del primer lugar; insignia «el precio no se califica»; el blindaje dice que la experiencia se califica |
+| Obra normal (control de regresión) | tabla con precio | sin cambios |
+| Búsqueda de entidad en vivo (datos.gov.co) | **FALLO**: HTTP 400 en cada búsqueda (columnas `departamento_entidad` y `ciudad_entidad` inexistentes; siempre caía a «Inferencia Nacional») | Columnas `departamento` y `ciudad`; búsqueda con y sin tildes; apóstrofos escapados |
+| Entrada hostil en valor (`-5<b>x</b>"'😀abc`) | — | OK, sin errores |
+| F5 en la mirada preventiva / en la evaluación | — | OK; `procuresim-storage-v3` contiene la interventoría y el valor |
+| Móvil 390×800 | — | sin desborde horizontal |
+| Consola | 400 | sin errores de página |
+
+Pendiente (marcado «verifica» en la app): artículo exacto del Decreto 1082 de 2015 para concurso de méritos; detección por palabras (interventoría, consultoría, estudios y diseños, gerencia de obra/proyecto), por lo que otros objetos de consultoría con otra redacción no se detectan.
+
+
+## C3 — Acuerdo Marco, 200 portátiles (13-nov-2026)
+
+Caso: suministro de 200 computadores portátiles, Alcaldía de Neiva, $1.000 M; estrés con 5.000 equipos y $15.000 M.
+
+| Verificación | Resultado |
+|---|---|
+| Ruta sugerida | OK: Acuerdo Marco de Precios (TVEC) recomendada; plataforma TVEC seleccionada sola |
+| Pasos 9 a 13 sin «SECOP II» | OK: el texto dice «Tienda Virtual del Estado» (0 menciones de SECOP II hasta la orden de compra) |
+| Simulación del evento | **Observación corregida**: se mostraba el esquema de licitación (sobres encriptados, «adenda de pliegos», puntaje económico/técnico, «Resolución de adjudicación»), que no existe en una compra por catálogo. Ahora: cotizaciones de proveedores del instrumento, comparación contra la ficha técnica, menor precio, «Orden de compra N°» y criterio «menor precio con ficha técnica conforme» |
+| Precios simulados | Proporcionales al presupuesto y por debajo de él (base 987,5 M / 995,4 M / 999,35 M; estrés 14.812,5 M / 14.931 M / 14.990,25 M) |
+| Simulador TVEC desde el flujo | **Defecto corregido**: abría con entidad fija («Alcaldía de San Pedro del Valle») y 25 unidades; ahora usa la entidad del caso, la cantidad (200 / 5.000) y el departamento |
+| F5 en la orden de compra | OK |
+| Consola | sin errores de página |
+
+Pendiente: la regla de selección entre proveedores (menor precio) depende de cada instrumento; el texto pide verificarla en la TVEC. El contexto de entidad y cantidad persiste en memoria hasta recargar la página, por lo que un simulador abierto desde otro menú tras un caso reciente muestra esos datos hasta recargar.
+
+
+## Casos C4, C5 y V1–V5 con valores base y de estrés (14-nov-2026)
+
+Ejecutados con Playwright contra la compilación (1366×768, datos ficticios, sin tocar servicios externos salvo la consulta pública de datos.gov.co).
+
+### Compra
+
+| Caso | Resultado | Hallazgos y correcciones |
+|---|---|---|
+| **C4** E.S.E. Hospital, manual propio, $350 M | APROBADO con corrección | La modalidad cambia entre «solicitud privada de ofertas» y «convocatoria pública» en 500 SMMLV (límite exacto 875.452.500 → solicitud privada; +1 SMMLV → convocatoria), pero el texto no decía que ese umbral es **ilustrativo del simulador** y parecía legal. Ahora lo explica y pide reemplazarlo por el del manual. Plataforma «Portal propio de la entidad» con aviso de verificar el registro en SECOP II |
+| **C5** ESP / Ecopetrol | APROBADO con 3 correcciones | (1) **Clasificación por subcadenas**: «Alcaldía de **Esp**inal» salía como E.S.P., «Alcaldía de M**ese**tas» como E.S.E. (régimen de manual propio, equivocado); también `car`, `cam`, `gas`. Ahora se compara por palabras completas y una alcaldía, municipio, gobernación o distrito es territorial por nombre. (2) Ecopetrol recibía el análisis «sujeta al Estatuto General» y plataforma Ariba (incoherente): ahora es sociedad de economía mixta de derecho privado (Ley 1118 de 2006, marcada «verifica»). (3) La plataforma elegida a mano sobrevivía al cambio de entidad: ahora se reinicia. La elección manual persiste tras F5 |
+
+### Venta (valores de estrés)
+
+| Caso | Esperado | Observado |
+|---|---|---|
+| **V1** 3 contratos de $1.500 M (2024), 5.000 SMMLV | 3.461,5 acreditados, faltan 1.538,5 | OK; con aliados (1.000 + 500 SMMLV) 4.961,5 («No cumple» por 38,5); 40+35+20 = 95 % avisa que no suma 100 %; unión temporal exige actividades por integrante |
+| **V2** capacidad $2.000 M vs presupuesto $40.000 M | No-Go o alerta | **Observación corregida**: si el pliego pedía capacidad residual la recomendación ya fallaba (1.770,5 vs 22.900 SMMLV); si el usuario no la registraba no había aviso. Ahora, sin requisito registrado, advierte que la capacidad residual ($3.100 M) es menor que el presupuesto oficial ($40.000 M) (verifícalo en el pliego). Con ingreso de $60.000 M la alerta desaparece |
+| **V3** 6 señalamientos a la vez | rojo para no subsanables; memorial solo con subsanables | OK |
+| **V4** contrato $25.000 M | garantía 2.500 M; acta 2.500 M → neto 1.575 M; adición 15.000 M = 60 % (tope 12.500 M); multa 500 M → tope 250 M | OK; 12 actas: avance 14,4 % y netos de $63 M para actas de $100 M |
+| **V5** sin filtros, 90 días / palabras inexistentes / entrada hostil | aviso de 150 más recientes / sugerencia de ampliar / sin error | OK con datos reales de datos.gov.co |
+
+### Fechas límite (motor)
+Sábado y domingo saltan al lunes; festivos 2026 (2-nov, 16-nov, 8-dic, 25-dic) se omiten; viernes 4-dic + 2 hábiles = miércoles 9-dic (festivo martes 8); 22-dic + 3 hábiles = 28-dic; 29 de febrero válido solo en bisiestos (2028 sí; 2027, 2029 y 2100 no); 31-ene + 1 mes = 28-feb (2027) y 29-feb (2028); terminación 31-ene-2027 → común acuerdo 31-may y unilateral 31-jul; terminación 29-oct-2027 → 29-feb-2028 y 29-abr-2028. **Defecto corregido**: `sumarDiasHabiles`, `restarDiasHabiles` y `diasHabilesEntre` lanzaban excepción con fechas imposibles (p. ej. 2026-13-45) o podían ciclar con n infinito; ahora devuelven vacío / 0.
+
+### Persistencia (venta)
+| Prueba | Resultado |
+|---|---|
+| F5 a mitad del caso | OK (paso 28 con datos y experiencia agregada) |
+| Cerrar y reabrir la pestaña | OK: vuelve al paso 4 con la razón social; `procuresim-storage-v3` contiene el caso |
+| Dos expedientes en paralelo | OK, sin mezcla; «Reanudar» devuelve cada uno a su paso |
+| **Acceso a un segundo expediente** | **Defecto corregido**: en la vista simple, con un solo expediente activo, «Mis expedientes» no se mostraba y no había forma de abrir otro. Ahora aparece desde el primero (icono y contador en la cabecera) |
+
+### Pendientes declarados
+- La búsqueda de coincidencias de entidades en vivo depende de que el dataset publique el nombre (para «Alcaldía de Neiva» no devolvió coincidencias, el sistema usa inferencia).
+- Cambio visible: la cabecera de la vista simple muestra «Mis expedientes (n)» desde el primer expediente (decisión de usabilidad, reversible).
+- Artículo exacto del Decreto 1082 de 2015 (concurso de méritos), Ley 1118 de 2006 (Ecopetrol), regla de capacidad residual del proceso y reglas de cada Acuerdo Marco: marcados «verifica».
+- Hermes: sus casos C2 a C10 no se ejecutaron; esta pasada los cubre por Playwright (sin capturas JPEG por paso).

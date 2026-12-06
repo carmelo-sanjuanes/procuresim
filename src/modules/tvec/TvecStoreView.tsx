@@ -22,16 +22,19 @@ import {
   type OrdenCompraTVEC
 } from '../../core/engines/TvecCatalogEngine';
 import { useProcurementStore } from '../../store/useProcurementStore';
+import { obtenerContextoCompra } from '../../core/domain/herramientas';
 
 export const TvecStoreView: React.FC = () => {
   const { entidades, procesos, procesoSeleccionadoId } = useProcurementStore();
   const procesoActivo = procesos.find((p) => p.id === procesoSeleccionadoId) || procesos[0];
-  const entidadActiva = procesoActivo.entidad || entidades[0];
+  const entidadBase = procesoActivo.entidad || entidades[0];
+  const ctxCompra = obtenerContextoCompra();
+  const entidadActiva = ctxCompra.entidad ? { ...entidadBase, nombre: ctxCompra.entidad, nit: ctxCompra.nit || entidadBase.nit } : entidadBase;
 
   const [catalogo] = useState<ItemCatalogoAMP[]>(TvecCatalogEngine.ACUERDOS_MARCO_VIGENTES);
   const [itemSeleccionado, setItemSeleccionado] = useState<ItemCatalogoAMP>(catalogo[0]);
-  const [cantidad, setCantidad] = useState<number>(25);
-  const [departamento, setDepartamento] = useState<string>('Bogotá D.C.');
+  const [cantidad, setCantidad] = useState<number>(ctxCompra.cantidad && ctxCompra.cantidad > 0 && ctxCompra.cantidad <= 1000000 ? ctxCompra.cantidad : 25);
+  const [departamento, setDepartamento] = useState<string>(ctxCompra.departamento || 'Bogotá D.C.');
   const [ordenGenerada, setOrdenGenerada] = useState<OrdenCompraTVEC | null>(null);
 
   // Simulación de evento de cotización de catálogo (Operación Secundaria)
@@ -175,6 +178,9 @@ export const TvecStoreView: React.FC = () => {
                   className="w-full p-2 border border-slate-300 rounded-lg font-semibold text-slate-800 bg-slate-50 focus:outline-none"
                   title="Seleccione el departamento donde el proveedor adjudicatario debe entregar el pedido"
                 >
+                  {ctxCompra.departamento && !["Bogotá D.C.","Antioquia","Cundinamarca","Valle del Cauca","Santander","Atlántico"].includes(ctxCompra.departamento) && (
+                    <option value={ctxCompra.departamento}>{ctxCompra.departamento}</option>
+                  )}
                   <option value="Bogotá D.C.">Bogotá D.C.</option>
                   <option value="Antioquia">Antioquia</option>
                   <option value="Cundinamarca">Cundinamarca</option>

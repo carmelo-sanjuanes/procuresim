@@ -43,7 +43,7 @@ import { PLATAFORMAS, type IdPlataforma } from '../../core/domain/plataformas';
 import { sugerirPlataforma } from '../../core/engines/PlatformRouterEngine';
 import { VendoFlowView } from '../vendo/VendoFlowView';
 import { AyudaContextual } from '../../components/AyudaContextual';
-import { abrirHerramienta, abrirPlataforma, type IdHerramienta, type ContextoHerramienta } from '../../core/domain/herramientas';
+import { abrirHerramienta, abrirPlataforma, fijarContextoCompra, type IdHerramienta, type ContextoHerramienta } from '../../core/domain/herramientas';
 import { soundEffects } from '../../utils/soundEffects';
 import { launchConfetti } from '../../utils/confetti';
 import { DocumentEngine } from '../../core/engines/DocumentEngine';
@@ -281,6 +281,26 @@ const ALT_CONVENIO_JAC: AlternativaAuditoria = {
   ]
 };
 
+const ALT_CONCURSO_MERITOS: AlternativaAuditoria = {
+  id: 'CONCURSO_MERITOS',
+  titulo: 'Concurso de Méritos (Consultoría e Interventoría)',
+  modalidad: 'Concurso de Méritos abierto (consultoría / interventoría)',
+  fundamento: 'Ley 1150/2007 Art. 2 num. 3 y Decreto 1082 de 2015 (Sección de concurso de méritos); verifica el artículo vigente',
+  puntaje: 90,
+  esRecomendada: false,
+  resumen: 'Es la modalidad obligatoria para seleccionar consultores, entre ellos la interventoría, sin importar la cuantía. La propuesta se califica solo por criterios técnicos (experiencia, equipo de trabajo, metodología); el precio no se califica: la propuesta económica va en sobre separado y solo se abre la del proponente mejor calificado, para acordar los honorarios dentro del presupuesto oficial.',
+  jueces: jueces3(
+    'Los honorarios no se compiten: se fijan con base en el presupuesto oficial y se abre solo la propuesta económica del primer lugar; documenta el estudio de honorarios.',
+    'Evita ofertas de precio artificialmente bajo en interventoría; las observaciones suelen centrarse en el equipo mínimo y la experiencia exigida.',
+    'La interventoría debe estar contratada y lista antes de iniciar la obra que vigila; ajusta el cronograma de ambos procesos.'
+  ),
+  clausulasBlindaje: [
+    'Calificar únicamente criterios técnicos y ponderables; no incluir el precio como factor de escogencia.',
+    'Mantener la propuesta económica en sobre cerrado y abrirla solo para el proponente con mayor puntaje técnico.',
+    'Exigir equipo mínimo y experiencia específica proporcionales al objeto, y verificar que no haya inhabilidad o conflicto de intereses frente al contratista de la obra.'
+  ]
+};
+
 /** Rutas de Ley 80 según la cuantía determinada; la recomendada es la que corresponde legalmente. */
 export const construirAlternativasLey80 = (nivel: NivelCuantia, necesidadTexto: string = ''): AlternativaAuditoria[] => {
   const marcar = (a: AlternativaAuditoria, rec: boolean): AlternativaAuditoria => ({ ...a, esRecomendada: rec });
@@ -298,6 +318,10 @@ export const construirAlternativasLey80 = (nivel: NivelCuantia, necesidadTexto: 
   // Convenio / contrato con Junta de Acción Comunal (obras comunitarias)
   if (/junta de accion comunal|\bjac\b|accion comunal/.test(t) && nivel !== 'MAYOR') {
     return [marcar(ALT_CONVENIO_JAC, true), ...sinRec(sinTvec(base))];
+  }
+  // Consultoría e interventoría: concurso de méritos, sin importar la cuantía
+  if (/interventori|consultori|estudios y diseno|gerencia de (obra|proyecto)/.test(t)) {
+    return [marcar(ALT_CONCURSO_MERITOS, true), ...sinRec(base.filter((a) => a.id !== 'TVEC_CATALOGO' && a.id !== 'SUBASTA_INVERSA'))];
   }
   // Servicios profesionales y de apoyo a la gestión: contratación directa
   if (ObjectTypologyEngine.inferir(necesidadTexto) === 'SERVICIOS_PROFESIONALES') {
@@ -645,15 +669,25 @@ export const ContractFlowchartView: React.FC = () => {
   const constanciaRecibo = ObjectTypologyEngine.constancia(tipologiaObjeto);
 
   // Análisis Matemático y Jurídico Dinámico de Cuantías (SMMLV 2026: $1.750.905 — Decreto 1469 de 2025)
-  const analisisCuantia = DynamicRiskAndThresholdsEngine.calcularCuantia(
+  const analisisCuantiaBase = DynamicRiskAndThresholdsEngine.calcularCuantia(
     parseFloat((valorCdp || '0').replace(/\D/g, '')),
     entidadSeleccionada?.categoriaLey617 || '1ª Categoría',
     regimenSeleccionado,
     parseFloat((presupuestoAnualEntidad || '0').replace(/\D/g, ''))
   );
 
+  // Consultoría e interventoría: la modalidad es concurso de méritos sin importar la cuantía
+  const esConsultoria = regimenSeleccionado === 'LEY_80' && /interventori|consultori|estudios y diseno|gerencia de (obra|proyecto)/.test((necesidad || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
+  const analisisCuantia = esConsultoria && analisisCuantiaBase.presupuestoCOP > 0
+    ? {
+        ...analisisCuantiaBase,
+        modalidadLegalSugerida: 'Concurso de Méritos (Art. 2 num. 3 Ley 1150)',
+        explicacionJuridica: `Por tratarse de consultoría o interventoría, la modalidad es concurso de méritos sin importar la cuantía (${analisisCuantiaBase.smmlvCalculado.toLocaleString('es-CO')} SMMLV). La cuantía solo sirve para fijar garantías y topes; el precio no se califica.`
+      }
+    : analisisCuantiaBase;
   // Alternativas activas según el régimen verificado y, en Ley 80, según la cuantía determinada
-  const nivelCuantia: NivelCuantia = analisisCuantia.esMayorCuantia ? 'MAYOR' : analisisCuantia.esMenorCuantia ? 'MENOR' : 'MINIMA';
+  const sinValorCuantia = !(analisisCuantia.presupuestoCOP > 0);
+  const nivelCuantia: NivelCuantia = sinValorCuantia ? 'MENOR' : analisisCuantia.esMayorCuantia ? 'MAYOR' : analisisCuantia.esMinimaCuantia ? 'MINIMA' : 'MENOR';
   const alternativasActivas =
     regimenSeleccionado === 'MANUAL_PROPIO'
       ? ALTERNATIVAS_MANUAL_PROPIO
@@ -666,8 +700,10 @@ export const ContractFlowchartView: React.FC = () => {
   const presupuestoUsuario = parseFloat((valorCdp || '0').replace(/\D/g, '')) || 0;
   const valorAdjudicado = Math.round(((presupuestoUsuario || 400000000) * 0.9875) / 1000) * 1000;
   const valorSegundoOferente = Math.round((valorAdjudicado * 370) / 395 / 1000) * 1000;
+  const valorBajoOferente = Math.round((valorAdjudicado * 189) / 395 / 1000) * 1000;
   const valorTercerOferente = Math.round((valorAdjudicado * 405) / 395 / 1000) * 1000;
   const fmtCOP = (n: number) => '$' + n.toLocaleString('es-CO');
+  const fmtSMMLV = (smmlv: number, valor: number) => (valor > 0 && smmlv < 0.1 ? '< 0,1' : smmlv.toLocaleString('es-CO'));
   const pasoAdicion = Math.pow(10, Math.max(0, Math.floor(Math.log10(valorAdjudicado)) - 1));
   const adicionLegal = Math.round((valorAdjudicado * 0.3) / pasoAdicion) * pasoAdicion;
   let adicionIlegal = Math.round((valorAdjudicado * 0.56) / pasoAdicion) * pasoAdicion;
@@ -715,6 +751,8 @@ export const ContractFlowchartView: React.FC = () => {
 
   // 5.5 La Mirada Preventiva y Elección Soberana de la Ruta Jurídica
   const [alternativaSeleccionada, setAlternativaSeleccionada] = useState<AlternativaAuditoria>(ALTERNATIVAS_LEY_80[1]);
+  const esMeritos = alternativaSeleccionada?.id === 'CONCURSO_MERITOS';
+  const esCatalogo = alternativaSeleccionada?.id === 'ACUERDO_MARCO_TVEC' || alternativaSeleccionada?.id === 'TVEC_CATALOGO';
 
   useEffect(() => {
     const recomendada = alternativasActivas.find((x) => x.esRecomendada) || alternativasActivas[0];
@@ -1206,11 +1244,22 @@ export const ContractFlowchartView: React.FC = () => {
                 },
                 {
                   id: 'mirada-preventiva',
-                  pasoDestino: 7,
+                  pasoDestino: regimenSeleccionado === 'LEY_80' && sinValorCuantia ? 6 : 7,
                   titulo: '5. La Mirada Preventiva (3 Cuidados y Blindaje)',
-                  detalle: alternativaSeleccionada && analisisCuantia.valorDefinido ? `Ruta adoptada: ${alternativaSeleccionada.titulo} (Cuidados fiscal, proponente y operativo activos)` : 'Pendiente definir la ruta legal blindada ante entes de control.',
-                  completado: Boolean(alternativaSeleccionada) && analisisCuantia.valorDefinido,
-                  accionTexto: alternativaSeleccionada ? 'Ver blindaje preventivo' : 'Elegir ruta jurídica →'
+                  detalle:
+                    regimenSeleccionado === 'LEY_80' && sinValorCuantia
+                      ? 'Pendiente ingresar el presupuesto estimado (Paso 6) para determinar la cuantía y la modalidad legal.'
+                      : alternativaSeleccionada
+                      ? `Ruta adoptada: ${alternativaSeleccionada.titulo} (Cuidados fiscal, proponente y operativo activos)`
+                      : 'Pendiente definir la ruta legal blindada ante entes de control.',
+                  completado: Boolean(alternativaSeleccionada) && !(regimenSeleccionado === 'LEY_80' && sinValorCuantia),
+                  advertencia: regimenSeleccionado === 'LEY_80' && sinValorCuantia,
+                  accionTexto:
+                    regimenSeleccionado === 'LEY_80' && sinValorCuantia
+                      ? 'Ingresar valor en Paso 6 →'
+                      : alternativaSeleccionada
+                      ? 'Ver blindaje preventivo'
+                      : 'Elegir ruta jurídica →'
                 },
                 {
                   id: 'mercado',
@@ -1924,6 +1973,7 @@ export const ContractFlowchartView: React.FC = () => {
                         onClick={() => {
                           soundEffects.playClick();
                           setEntidadSeleccionada(ent);
+                          setPlataformaManual(null);
                           setRegimenSeleccionado(ent.regimenLegalSugerido);
                           const conf = DynamicMarketSupplierEngine.obtenerEstampillasTerritoriales(ent.departamento);
                           setEstampillasInfo(conf);
@@ -1968,6 +2018,7 @@ export const ContractFlowchartView: React.FC = () => {
                       onClick={() => {
                         const entInferida = NationalEntityClassifierEngine.clasificarEntidad(busquedaLugar || 'Entidad Oficial');
                         setEntidadSeleccionada(entInferida);
+                        setPlataformaManual(null);
                         setRegimenSeleccionado(entInferida.regimenLegalSugerido);
                       }}
                       className="px-4 py-2 bg-slate-900 text-white rounded-xl font-bold hover:bg-slate-800 transition-colors"
@@ -1995,7 +2046,7 @@ export const ContractFlowchartView: React.FC = () => {
                     </span>
                   </div>
                   <button
-                    onClick={() => setEntidadSeleccionada(null)}
+                    onClick={() => { setEntidadSeleccionada(null); setPlataformaManual(null); }}
                     className="text-xs text-slate-400 hover:text-slate-900 font-bold"
                   >
                     Cambiar
@@ -2401,12 +2452,15 @@ export const ContractFlowchartView: React.FC = () => {
             </div>
 
             {/* Análisis Matemático Dinámico de Cuantías y Régimen */}
+            {valorCdp.trim() !== '' && !(parseFloat(valorCdp.replace(/\D/g, '')) > 0) && (
+              <p className="text-[11px] text-amber-700" data-aviso-valor>Ingresa un valor mayor que 0 para determinar la cuantía y la modalidad.</p>
+            )}
             {valorCdp.trim() && parseFloat(valorCdp.replace(/\D/g, '')) > 0 && (
               <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs space-y-2 animate-fadeIn">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-slate-700">Análisis Matemático de Cuantía (SMMLV 2026: ${SMMLV_2026.toLocaleString('es-CO')}):</span>
                   <span className="font-mono text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded font-black border border-emerald-200">
-                    {analisisCuantia.valorDefinido ? analisisCuantia.smmlvCalculado.toLocaleString('es-CO', { maximumFractionDigits: 3 }) : '—'} SMMLV
+                    {fmtSMMLV(analisisCuantia.smmlvCalculado, analisisCuantia.presupuestoCOP)} SMMLV
                   </span>
                 </div>
                 <div className="text-slate-600 space-y-1">
@@ -2506,7 +2560,26 @@ export const ContractFlowchartView: React.FC = () => {
             </div>
 
             {/* Recomendación dinámica según análisis matemático de cuantía */}
-            {analisisCuantia && (
+            {regimenSeleccionado === 'LEY_80' && sinValorCuantia ? (
+              <div className="p-4 rounded-2xl bg-amber-50/80 border border-amber-200 text-xs space-y-1.5 animate-fadeIn">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 font-bold text-amber-950">
+                    <Scale className="w-4 h-4 text-amber-700" />
+                    <span>Presupuesto pendiente para determinar modalidad</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setPaso(6)}
+                    className="text-[11px] font-bold text-amber-900 underline hover:text-amber-700 cursor-pointer"
+                  >
+                    Ir al Paso 6 →
+                  </button>
+                </div>
+                <p className="text-[11px] text-amber-900 leading-snug">
+                  Ingresa el presupuesto estimado en el Paso 6 para calcular la cuantía en SMMLV y definir la modalidad legal aplicable.
+                </p>
+              </div>
+            ) : analisisCuantia && (
               <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 text-xs space-y-1 animate-fadeIn">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5 font-bold text-emerald-950">
@@ -2514,7 +2587,7 @@ export const ContractFlowchartView: React.FC = () => {
                     <span>Ruta Determinada Matemáticamente (Ley 1150 / SMMLV 2026: ${SMMLV_2026.toLocaleString('es-CO')}):</span>
                   </div>
                   <span className="font-mono text-emerald-800 font-bold bg-white px-2 py-0.5 rounded border border-emerald-200">
-                    {analisisCuantia.valorDefinido ? analisisCuantia.smmlvCalculado.toLocaleString('es-CO', { maximumFractionDigits: 3 }) : '—'} SMMLV
+                    {fmtSMMLV(analisisCuantia.smmlvCalculado, analisisCuantia.presupuestoCOP)} SMMLV
                   </span>
                 </div>
                 <p className="text-[11px] text-emerald-900 leading-snug">
@@ -3234,7 +3307,12 @@ export const ContractFlowchartView: React.FC = () => {
                   {plataformaManual && plataformaManual !== sugerenciaPlat.id ? `Sugerida para esta entidad: ${PLATAFORMAS[sugerenciaPlat.id].etiqueta}. ` : `${sugerenciaPlat.motivo} `}{plat.nota}
                 </p>
                 {plat.vista && (
-                  <button onClick={() => abrirPlataforma(plat.vista!)} className="text-[11px] font-bold text-slate-700 underline underline-offset-2 cursor-pointer">
+                  <button onClick={() => {
+                    const mCant = (necesidad || '').match(/(\d{1,3}(?:\.\d{3})+|\d+)\s+\p{L}/u);
+                    const cant = mCant ? parseInt(mCant[1].replace(/\./g, ''), 10) : undefined;
+                    fijarContextoCompra({ entidad: entidadSeleccionada?.nombreCompleto, nit: entidadSeleccionada?.nit, cantidad: cant, departamento: entidadSeleccionada?.departamento });
+                    abrirPlataforma(plat.vista!);
+                  }} className="text-[11px] font-bold text-slate-700 underline underline-offset-2 cursor-pointer">
                     Ver el simulador de {plat.etiqueta.replace(/ \(.*\)/, '')}
                   </button>
                 )}
@@ -3646,7 +3724,7 @@ export const ContractFlowchartView: React.FC = () => {
                   className="w-full py-3.5 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl font-black text-xs transition-all cursor-pointer flex items-center justify-center gap-2 shadow-sm"
                 >
                   <Send className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Publicar Respuestas y Expedir Adenda N° 1 de Pliegos en {plat.en} →</span>
+                  <span>{esCatalogo ? `Resolver las observaciones del evento de cotización en ${plat.en} →` : `Publicar Respuestas y Expedir Adenda N° 1 de Pliegos en ${plat.en} →`}</span>
                 </button>
               </div>
             )}
@@ -3658,16 +3736,18 @@ export const ContractFlowchartView: React.FC = () => {
                   <div className="flex items-center gap-2">
                     <Clock className="w-4 h-4 text-amber-600" />
                     <strong className="text-sm font-black text-slate-900">
-                      Cierre de Presentación de Ofertas en {plat.en}
+                      {esCatalogo ? `Cotizaciones recibidas en ${plat.en}` : `Cierre de Presentación de Ofertas en ${plat.en}`}
                     </strong>
                   </div>
                   <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">
-                    3 Ofertas Recibidas en Plataforma
+                    {esCatalogo ? '3 Cotizaciones de proveedores del catálogo' : '3 Ofertas Recibidas en Plataforma'}
                   </span>
                 </div>
 
                 <p className="text-xs text-slate-600">
-                  Se cumplió la hora de cierre oficial en {plat.en}. Tres proponentes presentaron oferta con sobres digitales encriptados:
+                  {esCatalogo
+                    ? `Se cumplió la hora de cierre del evento de cotización en ${plat.en}. Tres proveedores del instrumento de agregación de demanda presentaron su cotización (no hay sobres ni pliegos: se compara contra la ficha técnica del catálogo):`
+                    : `Se cumplió la hora de cierre oficial en ${plat.en}. Tres proponentes presentaron oferta con sobres digitales encriptados:`}
                 </p>
 
                 <div className="space-y-2">
@@ -3676,7 +3756,7 @@ export const ContractFlowchartView: React.FC = () => {
                       <strong className="text-slate-900">1. SOLUCIONES TERRITORIALES S.A.S. (BIC)</strong>
                       <span className="text-[10px] text-slate-500 block">NIT 901.458.712 • Mipyme Regional • RUP Vigente</span>
                     </div>
-                    <span className="font-mono text-[10px] bg-slate-200 px-2 py-0.5 rounded text-slate-700 font-bold">🔒 Sobre Encriptado</span>
+                    <span className="font-mono text-[10px] bg-slate-200 px-2 py-0.5 rounded text-slate-700 font-bold">{esCatalogo ? 'Cotización recibida' : '🔒 Sobre Encriptado'}</span>
                   </div>
 
                   <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
@@ -3684,7 +3764,7 @@ export const ContractFlowchartView: React.FC = () => {
                       <strong className="text-slate-900">2. INGENIERÍA NACIONAL INTEGRADA S.A.</strong>
                       <span className="text-[10px] text-slate-500 block">NIT 800.231.902 • Gran Empresa (Bogotá)</span>
                     </div>
-                    <span className="font-mono text-[10px] bg-slate-200 px-2 py-0.5 rounded text-slate-700 font-bold">🔒 Sobre Encriptado</span>
+                    <span className="font-mono text-[10px] bg-slate-200 px-2 py-0.5 rounded text-slate-700 font-bold">{esCatalogo ? 'Cotización recibida' : '🔒 Sobre Encriptado'}</span>
                   </div>
 
                   <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
@@ -3692,7 +3772,7 @@ export const ContractFlowchartView: React.FC = () => {
                       <strong className="text-slate-900">3. CONSORCIO ANDINO 2026</strong>
                       <span className="text-[10px] text-slate-500 block">NIT 901.883.121 • Unión Temporal Regional</span>
                     </div>
-                    <span className="font-mono text-[10px] bg-slate-200 px-2 py-0.5 rounded text-slate-700 font-bold">🔒 Sobre Encriptado</span>
+                    <span className="font-mono text-[10px] bg-slate-200 px-2 py-0.5 rounded text-slate-700 font-bold">{esCatalogo ? 'Cotización recibida' : '🔒 Sobre Encriptado'}</span>
                   </div>
                 </div>
 
@@ -3705,7 +3785,7 @@ export const ContractFlowchartView: React.FC = () => {
                   className="w-full py-3.5 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl font-black text-xs transition-all cursor-pointer flex items-center justify-center gap-2 shadow-sm"
                 >
                   <Scale className="w-4 h-4 text-emerald-400" />
-                  <span>Desencriptar Sobres y Efectuar Apertura en {plat.en} →</span>
+                  <span>{esCatalogo ? `Abrir y comparar las cotizaciones en ${plat.en} →` : `Desencriptar Sobres y Efectuar Apertura en ${plat.en} →`}</span>
                 </button>
               </div>
             )}
@@ -3721,11 +3801,87 @@ export const ContractFlowchartView: React.FC = () => {
                     </strong>
                   </div>
                   <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">
-                    Fórmula CCE: Media Aritmética
+                    {esMeritos ? 'Concurso de méritos: el precio no se califica' : esCatalogo ? 'Instrumento de agregación: menor precio entre los que cumplen la ficha' : 'Fórmula CCE: Media Aritmética'}
                   </span>
                 </div>
 
-                {/* Tabla de Calificación Oficial */}
+                {/* Compra por catálogo: no hay pliegos ni puntaje; gana el menor precio entre quienes cumplen la ficha técnica del instrumento */}
+                {esCatalogo && (
+                  <div className="overflow-x-auto" data-evaluacion-catalogo>
+                    <p className="text-[11px] text-slate-600 mb-2">En la compra por catálogo no se califican propuestas: se verifica que el bien cumpla la ficha técnica del instrumento y se elige según las reglas del acuerdo (normalmente el menor precio). Verifica en la TVEC las reglas del instrumento concreto.</p>
+                    <table className="w-full text-xs text-left">
+                      <thead>
+                        <tr className="border-b border-slate-200 text-slate-400 font-mono text-[10px] uppercase">
+                          <th className="py-2">Proveedor del catálogo</th>
+                          <th className="py-2">Ficha técnica</th>
+                          <th className="py-2">Precio cotizado</th>
+                          <th className="py-2 font-bold text-slate-900">Resultado</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        <tr className="bg-emerald-50/60 font-medium">
+                          <td className="py-3 font-bold text-slate-900">1. SOLUCIONES TERRITORIALES S.A.S. (BIC)</td>
+                          <td className="py-3"><span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">CUMPLE</span></td>
+                          <td className="py-3 font-mono text-slate-700">{fmtCOP(valorAdjudicado)}</td>
+                          <td className="py-3 font-mono font-black text-emerald-800">Menor precio: se coloca la orden de compra</td>
+                        </tr>
+                        <tr>
+                          <td className="py-3 font-bold text-slate-900">2. INGENIERÍA NACIONAL INTEGRADA S.A.</td>
+                          <td className="py-3"><span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">CUMPLE</span></td>
+                          <td className="py-3 font-mono text-slate-700">{fmtCOP(Math.round((valorAdjudicado * 1.008) / 1000) * 1000)}</td>
+                          <td className="py-3 font-mono font-bold text-slate-700">No seleccionado</td>
+                        </tr>
+                        <tr>
+                          <td className="py-3 font-bold text-slate-900">3. CONSORCIO ANDINO 2026</td>
+                          <td className="py-3"><span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">CUMPLE</span></td>
+                          <td className="py-3 font-mono text-slate-700">{fmtCOP(Math.round((valorAdjudicado * 1.012) / 1000) * 1000)}</td>
+                          <td className="py-3 font-mono font-bold text-slate-700">No seleccionado</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+                {/* Concurso de méritos: se califica solo lo técnico; la propuesta económica del mejor calificado se abre después */}
+                {esMeritos && (
+                  <div className="overflow-x-auto" data-evaluacion-meritos>
+                    <p className="text-[11px] text-slate-600 mb-2">Solo se califican criterios técnicos (experiencia, equipo y metodología). La propuesta económica va en sobre separado y se abre únicamente la del primer lugar, para acordar los honorarios dentro del presupuesto oficial.</p>
+                    <table className="w-full text-xs text-left">
+                      <thead>
+                        <tr className="border-b border-slate-200 text-slate-400 font-mono text-[10px] uppercase">
+                          <th className="py-2">Proponente</th>
+                          <th className="py-2">Habilitación</th>
+                          <th className="py-2">Puntaje técnico (100)</th>
+                          <th className="py-2">Propuesta económica</th>
+                          <th className="py-2 font-bold text-slate-900">Orden de elegibilidad</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        <tr className="bg-emerald-50/60 font-medium">
+                          <td className="py-3 font-bold text-slate-900">1. SOLUCIONES TERRITORIALES S.A.S. (BIC)</td>
+                          <td className="py-3"><span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">CUMPLE</span></td>
+                          <td className="py-3 font-mono">92.00 pts</td>
+                          <td className="py-3 font-mono text-slate-700">Se abre: {fmtCOP(valorAdjudicado)}</td>
+                          <td className="py-3 font-mono font-black text-emerald-800">1° (se acuerdan honorarios)</td>
+                        </tr>
+                        <tr>
+                          <td className="py-3 font-bold text-slate-900">2. INGENIERÍA NACIONAL INTEGRADA S.A.</td>
+                          <td className="py-3"><span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">CUMPLE</span></td>
+                          <td className="py-3 font-mono">85.50 pts</td>
+                          <td className="py-3 font-mono text-slate-400">Sobre cerrado, no se abre</td>
+                          <td className="py-3 font-mono font-bold text-slate-700">2°</td>
+                        </tr>
+                        <tr>
+                          <td className="py-3 font-bold text-slate-900">3. CONSORCIO ANDINO 2026</td>
+                          <td className="py-3"><span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">CUMPLE</span></td>
+                          <td className="py-3 font-mono">78.00 pts</td>
+                          <td className="py-3 font-mono text-slate-400">Sobre cerrado, no se abre</td>
+                          <td className="py-3 font-mono font-bold text-slate-700">3°</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+                {!esMeritos && !esCatalogo && (
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs text-left">
                     <thead>
@@ -3807,7 +3963,7 @@ export const ContractFlowchartView: React.FC = () => {
                                 Alerta Precio Artificialmente Bajo (-55%) • Requerido formalmente APU (Art. 2.2.1.1.2.2.4 Dcto 1082)
                               </span>
                             </td>
-                            <td className="py-3 font-mono text-rose-700 font-bold">$189.000.000</td>
+                            <td className="py-3 font-mono text-rose-700 font-bold">{fmtCOP(valorBajoOferente)}</td>
                             <td className="py-3">
                               <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-bold">
                                 NO SUBSANÓ APU
@@ -3987,12 +4143,15 @@ export const ContractFlowchartView: React.FC = () => {
                     </tbody>
                   </table>
                 </div>
+                )}
 
                 <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600 space-y-1">
                   <strong>Blindaje Preventivo de la Evaluación:</strong>
                   <p>
                     ✓ Se respetó el término de traslado de 3 días hábiles sin que se presentaran observaciones de fondo.
-                    ✓ La experiencia se evaluó exclusivamente como requisito habilitante (Pasa/No Pasa) conforme al Art. 5 Ley 1150 de 2007.
+                    {esMeritos
+                      ? '✓ La experiencia y el equipo de trabajo se calificaron como criterios técnicos ponderables; el precio no se calificó y solo se abrió la propuesta económica del primer lugar.'
+                      : '✓ La experiencia se evaluó exclusivamente como requisito habilitante (Pasa/No Pasa) conforme al Art. 5 Ley 1150 de 2007.'}
                   </p>
                 </div>
 
@@ -4006,7 +4165,7 @@ export const ContractFlowchartView: React.FC = () => {
                   className="w-full py-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl font-black text-xs transition-all cursor-pointer flex items-center justify-center gap-2 shadow-md hover:scale-[1.01]"
                 >
                   <Award className="w-4 h-4 text-white" />
-                  <span>Celebrar Audiencia y Expedir Resolución de Adjudicación en {plat.en} →</span>
+                  <span>{esCatalogo ? `Colocar la Orden de Compra al proveedor seleccionado en ${plat.en} →` : `Celebrar Audiencia y Expedir Resolución de Adjudicación en ${plat.en} →`}</span>
                 </button>
               </div>
             )}
@@ -4018,7 +4177,7 @@ export const ContractFlowchartView: React.FC = () => {
                   <div className="flex items-center gap-2">
                     <Award className="w-5 h-5 text-emerald-600" />
                     <strong className="text-base font-black text-slate-900 font-display">
-                      Acto Administrativo Oficial de Adjudicación
+                      {esCatalogo ? 'Orden de Compra Oficial en el Catálogo' : 'Acto Administrativo Oficial de Adjudicación'}
                     </strong>
                   </div>
                   <span className="text-[10px] font-mono font-black px-2.5 py-1 rounded bg-emerald-600 text-white shadow-xs">
@@ -4029,10 +4188,10 @@ export const ContractFlowchartView: React.FC = () => {
                 <div className="p-4 rounded-2xl bg-white border border-emerald-200 space-y-2 text-xs">
                   <div className="border-b border-slate-100 pb-2">
                     <strong className="text-slate-900 block text-sm">
-                      RESOLUCIÓN N° {(entidadSeleccionada?.nit || '').replace(/\D/g, '').slice(-3) || '048'}-2026
+                      {esCatalogo ? 'ORDEN DE COMPRA N°' : 'RESOLUCIÓN N°'} {(entidadSeleccionada?.nit || '').replace(/\D/g, '').slice(-3) || '048'}-2026
                     </strong>
                     <span className="text-slate-500 text-[11px]">
-                      «Por medio de la cual se adjudica el proceso de contratación {alternativaSeleccionada.modalidad}»
+                      {esCatalogo ? `«Orden de compra bajo el instrumento de agregación de demanda: ${alternativaSeleccionada.modalidad}»` : `«Por medio de la cual se adjudica el proceso de contratación ${alternativaSeleccionada.modalidad}»`}
                     </span>
                   </div>
 
@@ -4052,15 +4211,21 @@ export const ContractFlowchartView: React.FC = () => {
                     <div>
                       <strong>Valor Adjudicado:</strong>{' '}
                       {incidenteActivo === 'INHABILIDAD_SOBREVINIENTE_SIBOR' ? `${fmtCOP(valorSegundoOferente)} COP` : `${fmtCOP(valorAdjudicado)} COP`} •{' '}
-                      <strong>Puntaje Final:</strong>{' '}
-                      {incidenteActivo === 'INHABILIDAD_SOBREVINIENTE_SIBOR'
-                        ? '85.00 puntos'
-                        : incidenteActivo === 'PROPONENTE_UNICO_HABILITADO' || incidenteActivo === 'EMPATE_CASCADA_LEY_2069'
-                        ? '100.00 puntos'
-                        : '98.50 puntos'}
+                      {esCatalogo ? (
+                        <><strong>Criterio:</strong> menor precio con ficha técnica conforme</>
+                      ) : (
+                        <>
+                          <strong>Puntaje Final:</strong>{' '}
+                          {incidenteActivo === 'INHABILIDAD_SOBREVINIENTE_SIBOR'
+                            ? '85.00 puntos'
+                            : incidenteActivo === 'PROPONENTE_UNICO_HABILITADO' || incidenteActivo === 'EMPATE_CASCADA_LEY_2069'
+                            ? '100.00 puntos'
+                            : '98.50 puntos'}
+                        </>
+                      )}
                     </div>
                     <div>
-                      <strong>Plazo de Ejecución:</strong> Conforme a pliegos y cronograma oficial.
+                      <strong>Plazo de Ejecución:</strong> {esCatalogo ? 'Conforme a la orden de compra y a las condiciones del instrumento.' : 'Conforme a pliegos y cronograma oficial.'}
                     </div>
                   </div>
 

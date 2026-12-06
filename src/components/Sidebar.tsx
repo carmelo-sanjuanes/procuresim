@@ -347,7 +347,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         ) : (
           <div className="w-full flex justify-center">
             <img
-              src="/sanjuanes/sanjuanes_icon.png"
+              src="/sanjuanes/sanjuanes-icon-tile.svg"
               alt="Sanjuanés Icon"
               className="w-7 h-7 object-contain"
               title="Sanjuanés Soluciones S.A.S."
@@ -873,7 +873,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               title="Abrir Briefing Estratégico & Tips Tácticos Sanjuanés"
             >
               <img
-                src="/sanjuanes/badge_empowered_sanjuanes.png"
+                src="/sanjuanes/sanjuanes-logo-horizontal-light.svg"
                 alt="Empowered by Sanjuanes Soluciones"
                 className="w-full max-w-[220px] h-auto object-contain rounded-lg shadow-md group-hover:scale-[1.03] group-hover:ring-1 group-hover:ring-lime-400/50 transition-all"
               />
@@ -886,7 +886,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             title="Empowered by Sanjuanés Soluciones S.A.S. - Clic para ver Briefing & Tips"
           >
             <img
-              src="/sanjuanes/sanjuanes_symbol_lime.png"
+              src="/sanjuanes/sanjuanes-symbol-lime.svg"
               alt="Sanjuanes Symbol"
               className="w-6 h-6 object-contain"
             />

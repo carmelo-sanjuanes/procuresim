@@ -164,12 +164,20 @@ export function decisionGoNoGo(d: DatosVendo, listas: { habil: string[]; antec: 
   }
   if (habil === 'SUBSANAR') razones.push('La habilitación de la empresa requiere subsanación (paso 3): hazlo antes del cierre.');
   if (jur === 'SUBSANAR') razones.push('La capacidad jurídica requiere subsanación (paso 5).');
+  // Alerta de referencia: si no registraste la capacidad residual que pide el pliego, se compara con el presupuesto oficial
+  const presup = num(d.campos.p_presupuesto);
+  const crRef = capacidadResidual(d.campos);
+  const alertaK = !tiene(num(d.campos.r_k)) && tiene(presup) && presup > 0 && crRef && crRef.crCOP < presup
+    ? `Ojo con la capacidad residual: la tuya es $ ${Math.round(crRef.crCOP).toLocaleString('es-CO')} y el presupuesto oficial es $ ${Math.round(presup).toLocaleString('es-CO')}. En obras públicas la entidad suele exigir una capacidad residual del proceso cercana al presupuesto menos el anticipo (verifícalo en el pliego); escribe en el paso 9 la que pida.`
+    : '';
   if (noCumplen.length > 0) {
     noCumplen.forEach((r) => razones.push(`${r.etiqueta}: ${r.detalle}`));
+    if (alertaK) razones.push(alertaK);
     razones.push('Una alianza solo se justifica para completar lo que te falta, no para reducir la competencia.');
     return { veredicto: 'BUSCAR_ALIANZA', titulo: 'Buscar alianza (consorcio o unión temporal)', razones };
   }
   razones.push('Cumples todos los requisitos que registraste.');
+  if (alertaK) razones.push(alertaK);
   if (tiene(margen)) razones.push(`Margen esperado: ${fmt(margen, 1)} %.`);
   return { veredicto: 'PRESENTARSE_SOLO', titulo: 'Presentarte solo', razones };
 }

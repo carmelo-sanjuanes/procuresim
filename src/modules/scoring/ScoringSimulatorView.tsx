@@ -856,7 +856,7 @@ export const ScoringSimulatorView: React.FC = () => {
                             {c.nombreProponente.includes('SANJUANES') && (
                               <div className="flex items-center gap-1 bg-slate-900 text-white px-1.5 py-0.5 rounded text-[10px] font-bold">
                                 <img
-                                  src="/sanjuanes/sanjuanes_icon.png"
+                                  src="/sanjuanes/sanjuanes-icon-tile.svg"
                                   alt="Sanjuanes Logo"
                                   className="w-3.5 h-3.5 object-contain"
                                 />

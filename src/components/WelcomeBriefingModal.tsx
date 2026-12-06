@@ -67,7 +67,7 @@ export const WelcomeBriefingModal: React.FC<WelcomeBriefingModalProps> = ({
             Entrar directamente →
           </button>
           <img
-            src="/sanjuanes/badge_empowered_sanjuanes.png"
+            src="/sanjuanes/sanjuanes-logo-horizontal-dark.svg"
             alt="Empowered by Sanjuanés Soluciones"
             className="h-8 w-auto object-contain drop-shadow-xs rounded-xl hidden sm:block"
           />

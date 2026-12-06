@@ -66,6 +66,7 @@ export class AiuCalculatorEngine {
     const ahorroTributario = ivaErroneo - ivaSobreUtilidad;
 
     const precioTotal = subtotal + ivaSobreUtilidad;
+    const pct = (valor: number) => (precioTotal > 0 ? Number(((valor / precioTotal) * 100).toFixed(2)) : 0);
 
     return {
       costoDirectoTotalCOP: Math.round(costoDirectoTotal),
@@ -80,11 +81,11 @@ export class AiuCalculatorEngine {
       ahorroTributarioLegalCOP: ahorroTributario,
       precioTotalPropuestaEconomicaCOP: precioTotal,
       desglosePorcentual: {
-        directoPct: Number(((costoDirectoTotal / precioTotal) * 100).toFixed(2)),
-        adminPct: Number(((valorAdmin / precioTotal) * 100).toFixed(2)),
-        imprevistosPct: Number(((valorImprevistos / precioTotal) * 100).toFixed(2)),
-        utilidadPct: Number(((valorUtilidad / precioTotal) * 100).toFixed(2)),
-        ivaPct: Number(((ivaSobreUtilidad / precioTotal) * 100).toFixed(2))
+        directoPct: pct(costoDirectoTotal),
+        adminPct: pct(valorAdmin),
+        imprevistosPct: pct(valorImprevistos),
+        utilidadPct: pct(valorUtilidad),
+        ivaPct: pct(ivaSobreUtilidad)
       }
     };
   }

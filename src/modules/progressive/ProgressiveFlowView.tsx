@@ -623,7 +623,7 @@ export const ProgressiveFlowView: React.FC = () => {
                     </div>
 
                     <img
-                      src="/sanjuanes/badge_empowered_sanjuanes.png"
+                      src="/sanjuanes/sanjuanes-logo-horizontal-light.svg"
                       alt="Empowered by Sanjuanés Soluciones"
                       className="h-10 w-auto object-contain self-start sm:self-auto"
                     />

@@ -45,6 +45,10 @@ export class NationalEntityClassifierEngine {
    */
   public static clasificarEntidad(nombre: string, deptoSugerido = '', ciudadSugerida = '', nitSugerido = ''): EntidadOficialDinamica {
     const nNorm = this.normalizar(nombre);
+    // Palabras completas: evita que «Espinal» sea E.S.P., «Mesetas» E.S.E. o «Carmen» una CAR
+    const pal = (re: RegExp) => re.test(nNorm);
+    // Una alcaldía, municipio, gobernación o distrito es territorial aunque su nombre contenga siglas
+    const territorialPorNombre = /^\s*(alcaldia|municipio|gobernacion|departamento de|distrito)\b/.test(nNorm);
 
     // 1. Detección territorial
     let depto = deptoSugerido || 'Colombia';
@@ -60,21 +64,40 @@ export class NationalEntityClassifierEngine {
     }
 
     // 2. Clasificación jurídica universal según normativa colombiana
+    // CASO 0: Ecopetrol y su grupo (sociedad de economía mixta; contratación de derecho privado)
+    if (pal(/\becopetrol\b|\bcenit\b/)) {
+      return {
+        nombreCompleto: nombre.trim(),
+        nit: nitSugerido || 'Oficial en verificación',
+        tipoEntidad: 'Sociedad de economía mixta (régimen privado)',
+        municipio: muni,
+        departamento: depto,
+        dane: 'Nacional',
+        categoriaLey617: 'Orden nacional - Sector minero-energético',
+        regimenLegalSugerido: 'MANUAL_PROPIO',
+        topesContratacion: 'Según el manual de contratación de la empresa (Derecho Privado)',
+        estampillas: 'Régimen tributario propio de la sociedad',
+        analisisJuridico:
+          'Ecopetrol S.A. es una sociedad de economía mixta que contrata bajo el derecho privado y su propio manual de contratación (Ley 1118 de 2006; verifica el artículo vigente), con observancia de los principios de la función administrativa en lo que corresponda. Sus compras se gestionan por eventos de sourcing.',
+        origenDatos: 'INFERENCIA_NACIONAL'
+      };
+    }
+
     // CASO A: Empresas de Servicios Públicos Domiciliarios (E.S.P.)
-    const esEsp =
-      nNorm.includes('electrificadora') ||
-      nNorm.includes('electro') ||
-      nNorm.includes('energia') ||
-      nNorm.includes('servicios publicos') ||
-      nNorm.includes('e.s.p') ||
-      nNorm.includes('esp') ||
-      nNorm.includes('acueducto') ||
-      nNorm.includes('alcantarillado') ||
-      nNorm.includes('aseo') ||
-      nNorm.includes('gas') ||
-      nNorm.includes('telecomunicaciones') ||
-      nNorm.includes('epm') ||
-      nNorm.includes('ceibas');
+    const esEsp = !territorialPorNombre && (
+      pal(/\belectrificadora\b/) ||
+      pal(/\belectro\w*/) ||
+      pal(/\benergia\b/) ||
+      pal(/\bservicios publicos\b/) ||
+      pal(/\be\.s\.p\b/) ||
+      pal(/\besp\b/) ||
+      pal(/\bacueducto\b/) ||
+      pal(/\balcantarillado\b/) ||
+      pal(/\baseo\b/) ||
+      pal(/\bgas\b/) ||
+      pal(/\btelecomunicaciones\b/) ||
+      pal(/\bepm\b/) ||
+      pal(/\bceibas\b/));
 
     if (esEsp) {
       return {
@@ -96,11 +119,12 @@ export class NationalEntityClassifierEngine {
 
     // CASO B: Empresas Sociales del Estado (E.S.E. - Sector Salud)
     const esEse =
-      nNorm.includes('e.s.e') ||
-      nNorm.includes('ese') ||
-      nNorm.includes('hospital') ||
-      nNorm.includes('centro de salud') ||
-      nNorm.includes('clinica');
+      !territorialPorNombre && (
+      pal(/\be\.s\.e\b/) ||
+      pal(/\bese\b/) ||
+      pal(/\bhospital\b/) ||
+      pal(/\bcentro de salud\b/) ||
+      pal(/\bclinica\b/));
 
     if (esEse) {
       return {
@@ -122,9 +146,10 @@ export class NationalEntityClassifierEngine {
 
     // CASO C: Universidades Públicas (Ley 30 de 1992)
     const esUniversidad =
-      nNorm.includes('universidad') ||
-      nNorm.includes('colegio mayor') ||
-      nNorm.includes('instituto tecnologico');
+      !territorialPorNombre && (
+      pal(/\buniversidad\b/) ||
+      pal(/\bcolegio mayor\b/) ||
+      pal(/\binstituto tecnologico\b/));
 
     if (esUniversidad) {
       return {
@@ -146,12 +171,13 @@ export class NationalEntityClassifierEngine {
 
     // CASO D: Corporaciones Autónomas Regionales (CAR)
     const esCar =
-      nNorm.includes('corporacion autonoma') ||
-      nNorm.includes('car') ||
-      nNorm.includes('cam') ||
-      nNorm.includes('cvc') ||
-      nNorm.includes('cdmb') ||
-      nNorm.includes('corpo');
+      !territorialPorNombre && (
+      pal(/\bcorporacion autonoma\b/) ||
+      pal(/\bcar\b/) ||
+      pal(/\bcam\b/) ||
+      pal(/\bcvc\b/) ||
+      pal(/\bcdmb\b/) ||
+      pal(/\bcorpo\w*/));
 
     if (esCar) {
       return {
@@ -251,9 +277,15 @@ export class NationalEntityClassifierEngine {
 
     // 2. Consulta en vivo a la API Socrata de Datos Abiertos de SECOP II
     try {
-      const qEncoded = encodeURIComponent(qLimpia);
+      const qSeguro = qLimpia.replace(/'/g, "''").replace(/[%_]/g, ' ');
+      const qSinTildes = qSeguro.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      // El dataset suele escribir los nombres sin tildes (ALCALDIA): se buscan ambas formas
+      const condicion = qSinTildes !== qSeguro
+        ? `(upper(nombre_entidad) like upper('%${qSeguro}%') OR upper(nombre_entidad) like upper('%${qSinTildes}%'))`
+        : `upper(nombre_entidad) like upper('%${qSeguro}%')`;
+      const qEncoded = encodeURIComponent(condicion);
       // Traer entidades distintas que coincidan con la búsqueda
-      const url = `${this.SOCRATA_ENDPOINT}?$select=distinct nombre_entidad, nit_entidad, departamento_entidad, ciudad_entidad&$where=upper(nombre_entidad) like upper('%${qEncoded}%')&$limit=8`;
+      const url = `${this.SOCRATA_ENDPOINT}?$select=distinct nombre_entidad, nit_entidad, departamento, ciudad&$where=${qEncoded}&$limit=8`;
 
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 4000); // 4s timeout
@@ -271,8 +303,8 @@ export class NationalEntityClassifierEngine {
             if (row.nombre_entidad) {
               const clasificada = this.clasificarEntidad(
                 row.nombre_entidad,
-                row.departamento_entidad,
-                row.ciudad_entidad,
+                row.departamento,
+                row.ciudad,
                 row.nit_entidad
               );
               clasificada.origenDatos = 'SECOP_II_EN_VIVO';
@@ -283,8 +315,8 @@ export class NationalEntityClassifierEngine {
                 // Enriquecer la inferida con los datos reales de SECOP II
                 entidadInferida.nombreCompleto = row.nombre_entidad;
                 entidadInferida.nit = row.nit_entidad || entidadInferida.nit;
-                entidadInferida.departamento = row.departamento_entidad || entidadInferida.departamento;
-                entidadInferida.municipio = row.ciudad_entidad || entidadInferida.municipio;
+                entidadInferida.departamento = row.departamento || entidadInferida.departamento;
+                entidadInferida.municipio = row.ciudad || entidadInferida.municipio;
                 entidadInferida.origenDatos = 'SECOP_II_EN_VIVO';
               }
             }

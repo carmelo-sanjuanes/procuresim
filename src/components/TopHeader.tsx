@@ -92,24 +92,24 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   // Cabecera Ultra-Limpia para el Modo Simple y Producción Guiada
   if (densidadVisual === 'ENFOCADA_SIMPLE') {
     return (
-      <header className="h-14 bg-white border-b border-slate-100 px-4 sm:px-6 flex items-center justify-between text-xs text-slate-800 z-30 shrink-0 select-none">
+      <header className="h-14 bg-white border-b border-slate-100 px-2.5 sm:px-6 flex items-center justify-between gap-2 text-xs text-slate-800 z-30 shrink-0 select-none overflow-hidden">
         {/* Izquierda: Volver al inicio + Logo ProcureSim */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
           <button
             onClick={() => {
               soundEffects.playClick();
               if (onAbrirBienvenida) onAbrirBienvenida();
             }}
-            className="flex items-center gap-1.5 text-slate-500 hover:text-slate-900 px-2.5 py-1.5 rounded-xl hover:bg-slate-100 transition-all cursor-pointer font-bold text-xs"
+            className="flex items-center gap-1 text-slate-500 hover:text-slate-900 px-2 sm:px-2.5 py-1.5 rounded-xl hover:bg-slate-100 transition-all cursor-pointer font-bold text-xs"
             title="Volver al Lienzo en Blanco"
           >
             <ArrowLeft className="w-4 h-4 text-slate-400" />
-            <span>Volver</span>
+            <span className="hidden xs:inline sm:inline">Volver</span>
           </button>
 
           <div className="h-4 w-px bg-slate-200"></div>
 
-          <span className="font-black text-slate-900 text-xs tracking-wider font-display">
+          <span className="font-black text-slate-900 text-xs tracking-wider font-display whitespace-nowrap">
             PROCURESIM
           </span>
         </div>
@@ -122,18 +122,19 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
         </div>
 
         {/* Derecha: Botón de cambio de modo y acceso a vista experta */}
-        <div className="flex items-center gap-2">
-          {onAbrirExpedientes && (expedientes.length >= 2 || (expedientes.length === 1 && !expedienteActivoId)) && (
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {onAbrirExpedientes && expedientes.length >= 1 && (
             <button
               onClick={() => {
                 soundEffects.playClick();
                 onAbrirExpedientes();
               }}
-              className="flex items-center gap-1 text-[11px] font-mono text-slate-400 hover:text-slate-700 px-2.5 py-1 transition-colors cursor-pointer"
+              className="flex items-center gap-1 text-[11px] font-mono text-slate-500 hover:text-slate-700 px-1.5 sm:px-2.5 py-1 transition-colors cursor-pointer whitespace-nowrap"
               title="Ver, reanudar, duplicar, exportar o importar tus expedientes guardados"
             >
-              <FolderOpen className="w-3.5 h-3.5" />
-              <span>Mis expedientes ({expedientes.length})</span>
+              <FolderOpen className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden sm:inline">Mis expedientes</span>
+              <span>({expedientes.length})</span>
             </button>
           )}
 
@@ -153,10 +154,11 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
               soundEffects.playClick();
               if (onAbrirBienvenida) onAbrirBienvenida();
             }}
-            className="flex items-center gap-1.5 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 px-3 py-1.5 rounded-xl font-bold transition-all text-xs cursor-pointer"
+            className="flex items-center gap-1.5 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 px-2 sm:px-3 py-1.5 rounded-xl font-bold transition-all text-xs cursor-pointer whitespace-nowrap"
           >
-            <GraduationCap className="w-3.5 h-3.5 text-slate-500" />
-            <span>{modoOperativo === 'PRODUCCION_REAL' ? 'Cambiar a Aprender' : 'Cambiar a Producir'}</span>
+            <GraduationCap className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+            <span className="sm:hidden">{modoOperativo === 'PRODUCCION_REAL' ? 'Aprender' : 'Producir'}</span>
+            <span className="hidden sm:inline">{modoOperativo === 'PRODUCCION_REAL' ? 'Cambiar a Aprender' : 'Cambiar a Producir'}</span>
           </button>
         </div>
       </header>
@@ -273,7 +275,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
 
             <div className="flex items-center gap-1.5 bg-white text-slate-800 px-3 py-1 rounded-xl border border-slate-200 shadow-2xs">
               <img
-                src="/sanjuanes/sanjuanes_icon.png"
+                src="/sanjuanes/sanjuanes-icon-tile.svg"
                 alt="Sanjuanés"
                 className="w-3.5 h-3.5 object-contain"
               />
@@ -349,7 +351,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                 title="Mis expedientes guardados"
               >
                 <FolderOpen className="w-3.5 h-3.5 text-slate-500" />
-                <span className="hidden sm:inline">Mis expedientes</span>
+                <span className="hidden 2xl:inline">Mis expedientes</span>
                 {expedientes.length > 0 && (
                   <span className="bg-slate-200 text-slate-800 font-mono text-[10px] font-black px-1.5 rounded-full">{expedientes.length}</span>
                 )}

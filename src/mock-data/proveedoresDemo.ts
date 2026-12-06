@@ -141,7 +141,7 @@ export const PROVEEDORES_DEMO: ProponenteDatos[] = [
     esMiPyme: true,
     aplicaIndustriaNacional: true,
     empleadosConDiscapacidad: true,
-    logoUrl: '/sanjuanes/logo_sanjuanes.png',
+    logoUrl: '/sanjuanes/sanjuanes-logo-horizontal-dark.svg',
     activoCorriente: 2350000000,
     pasivoCorriente: 880000000,
     activoTotal: 5200000000,

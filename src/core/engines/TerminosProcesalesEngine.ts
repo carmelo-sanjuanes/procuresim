@@ -57,6 +57,7 @@ export function esDiaHabil(iso: string): boolean {
 
 /** Suma n días hábiles (n puede ser 0). El día de partida no cuenta. */
 export function sumarDiasHabiles(iso: string, n: number): string {
+  if (!esFechaValida(iso) || !Number.isFinite(n) || n > 10000) return '';
   let d = aFechaUTC(iso);
   let hechos = 0;
   while (hechos < n) {
@@ -68,6 +69,7 @@ export function sumarDiasHabiles(iso: string, n: number): string {
 
 /** Resta n días hábiles: el último día hábil que deja n días hábiles completos hasta la fecha. */
 export function restarDiasHabiles(iso: string, n: number): string {
+  if (!esFechaValida(iso) || !Number.isFinite(n) || n > 10000) return '';
   let d = aFechaUTC(iso);
   let hechos = 0;
   while (hechos < n) {
@@ -79,6 +81,7 @@ export function restarDiasHabiles(iso: string, n: number): string {
 
 /** Días hábiles que faltan desde `desde` (exclusive) hasta `hasta` (inclusive). Negativo si `hasta` ya pasó. */
 export function diasHabilesEntre(desde: string, hasta: string): number {
+  if (!esFechaValida(desde) || !esFechaValida(hasta)) return 0;
   if (desde === hasta) return 0;
   const adelante = hasta > desde;
   let d = aFechaUTC(adelante ? desde : hasta);

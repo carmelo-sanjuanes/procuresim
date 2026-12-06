@@ -15,7 +15,7 @@ La contratación estatal en Colombia moviliza más de **$150 billones de pesos a
 **ProcureSim v2.0** no es un simple gestor documental; es un **entrenador y copiloto empático de contratación estatal** diseñado bajo la filosofía de **Interacción Humana Progresiva**:
 1. **Desmitificar la contratación:** Llevar al usuario de la mano ("pregunta a pregunta y se va llenando"), en lenguaje humano, natural y sin tecnicismos innecesarios.
 2. **Soberanía del usuario:** El sistema orienta, analiza riesgos y sugiere caminos legales viables, pero **nunca impone decisiones autoritarias**. El servidor público mantiene el control de su criterio.
-3. **Blindaje preventivo real:** Cada cifra, tope presupuestal (SMMLV 2026: $1.423.500), retención de estampillas territoriales, límite de adiciones (50%) y causal de rechazo está anclada a la Ley 80 de 1993, Ley 1150 de 2007, Ley 1882 de 2018, Ley 2069 de 2020, Decreto 1082 de 2015 y jurisprudencia unificada del Consejo de Estado.
+3. **Blindaje preventivo real:** Cada cifra, tope presupuestal (SMMLV 2026: $1.750.905, Decreto 1469 de 2025), retención de estampillas territoriales, límite de adiciones (50%) y causal de rechazo está anclada a la Ley 80 de 1993, Ley 1150 de 2007, Ley 1882 de 2018, Ley 2069 de 2020, Decreto 1082 de 2015 y jurisprudencia unificada del Consejo de Estado.
 4. **Cero alucinaciones:** Si falta un dato o un CDP no ha sido expedido, la herramienta no inventa ni bloquea; deja recordatorios discretos en la esquina y permite continuar estructurando.
 
 ---
@@ -78,8 +78,8 @@ Pídele al compañero de cowork que actúe con libertad, curiosidad y sentido cr
 #### Misión 3: El Gran Desafío — Provocar un Error en SECOP II (Paso 10)
 * En el **Paso 10**, pídele que despliegue el **"Inyector de Contingencias y Rarezas de SECOP II"**.
 * Que seleccione un incidente crítico (ej. *Precio Artificialmente Bajo* o *Póliza Extemporánea Ley 1882*).
-* **Orden clave:** Pídele que **elija a propósito la "Opción A: Decisión Intuitiva Rápida (La Trampa)"**.
-* Debe evaluar: ¿El mensaje de error fatal fue claro? ¿Entendió por qué esa decisión le acarrearía una sanción disciplinaria o nulidad? Luego, que corrija con la Opción B (Protocolo de Blindaje).
+* **Orden clave:** En pantalla aparecerán dos opciones neutras (**Postura A** y **Postura B**, cuyo orden se alterna para no delatar la respuesta). Pídele que **elija a propósito la postura que acepta la póliza extemporánea o convalida el riesgo** (ej. aceptar la entrega tardía en *Póliza Extemporánea Ley 1882*).
+* Debe evaluar: ¿El mensaje de alerta jurídica fue claro? ¿Entendió por qué esa decisión le acarrearía una sanción disciplinaria o nulidad (como la advertencia del Art. 5 de la Ley 1882)? Luego, que seleccione la postura contraria (el protocolo de blindaje legal).
 
 #### Misión 4: Poner a Prueba el Tope Legal del 50% (Paso 12)
 * En el Paso 12, que abra el **Simulador de Modificaciones y Adiciones**.
