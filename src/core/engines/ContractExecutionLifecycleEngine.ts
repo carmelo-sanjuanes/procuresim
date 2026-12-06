@@ -133,7 +133,7 @@ export class ContractExecutionLifecycleEngine {
    * Determina si el contrato requiere Supervisión interna o Interventoría externa obligatoria
    * según el Artículo 83 y 84 de la Ley 1474 de 2011 (Estatuto Anticorrupción)
    */
-  public static determinarRegimenSupervision(modalidad: string, requiereObra: boolean = false, valorCOP: number = 0): {
+  public static determinarRegimenSupervision(modalidad: string, requiereObra: boolean = false, _valorCOP: number = 0): {
     tipoObligatorio: 'SUPERVISION_INTERNA' | 'INTERVENTORIA_EXTERNA';
     fundamentoLegal: string;
     explicacion: string;

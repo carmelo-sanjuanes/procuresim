@@ -51,7 +51,7 @@ export class MultiRoleAuditRunnerEngine {
       criterioEvaluado: 'Disponibilidad presupuestal previa y justificación de necesidad misional.',
       estadoPrueba: tieneCDP ? 'APROBADO' : 'NO_CONFORME',
       evidenciaEncontrada: tieneCDP
-        ? `Amparo presupuestal verificado: CDP No. ${proceso.cdpNumero} del ${proceso.cdpFecha} por \$ ${proceso.presupuestoOficial.toLocaleString('es-CO')} COP.`
+        ? `Amparo presupuestal verificado: CDP No. ${proceso.cdpNumero} del ${proceso.cdpFecha} por $ ${proceso.presupuestoOficial.toLocaleString('es-CO')} COP.`
         : 'ALERTA CRÍTICA: No se registra Certificado de Disponibilidad Presupuestal (CDP).',
       recomendacion: tieneCDP
         ? 'Mantener la reserva en el PAC para los desembolsos de la vigencia.'
@@ -69,7 +69,7 @@ export class MultiRoleAuditRunnerEngine {
       normativa: 'Ley 1150/2007 Art. 2 y Decreto 1082/2015',
       criterioEvaluado: 'Legalidad de la modalidad de selección según la cuantía y el objeto.',
       estadoPrueba: modalidadValida ? 'APROBADO' : 'NO_CONFORME',
-      evidenciaEncontrada: `Modalidad seleccionada: ${proceso.modalidad.replace(/_/g, ' ')}, compatible con el presupuesto oficial de \$ ${proceso.presupuestoOficial.toLocaleString('es-CO')}.`,
+      evidenciaEncontrada: `Modalidad seleccionada: ${proceso.modalidad.replace(/_/g, ' ')}, compatible con el presupuesto oficial de $ ${proceso.presupuestoOficial.toLocaleString('es-CO')}.`,
       recomendacion: 'Verificar si aplican Documentos Tipo obligatorios de Colombia Compra Eficiente para el sector.'
     });
 
@@ -101,7 +101,7 @@ export class MultiRoleAuditRunnerEngine {
       normativa: 'Estatuto Orgánico del Presupuesto (Decreto 111/1996)',
       criterioEvaluado: 'Suficiencia y congruencia del presupuesto oficial estimado.',
       estadoPrueba: presupuestoPositivo ? 'APROBADO' : 'NO_CONFORME',
-      evidenciaEncontrada: `Presupuesto Techo Oficial fijado en \$ ${proceso.presupuestoOficial.toLocaleString('es-CO')} COP con plazo de ${proceso.plazoMeses > 0 ? `${proceso.plazoMeses} meses` : `${proceso.plazoDias} días`}.`,
+      evidenciaEncontrada: `Presupuesto Techo Oficial fijado en $ ${proceso.presupuestoOficial.toLocaleString('es-CO')} COP con plazo de ${proceso.plazoMeses > 0 ? `${proceso.plazoMeses} meses` : `${proceso.plazoDias} días`}.`,
       recomendacion: 'Proyectar el Registro Presupuestal (RP) dentro de los 3 días hábiles siguientes a la adjudicación.'
     });
 
@@ -153,7 +153,6 @@ export class MultiRoleAuditRunnerEngine {
     });
 
     // 8. Director de Licitaciones y Precios
-    const precioDentroRango = true;
     pruebas.push({
       id: 8,
       rolNombre: 'Director de Licitaciones y Precios',

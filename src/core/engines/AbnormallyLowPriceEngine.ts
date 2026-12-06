@@ -33,8 +33,16 @@ export class AbnormallyLowPriceEngine {
     presupuestoOficial: number,
     ofertas: { id: string; nombre: string; valor: number }[]
   ): DiagnosticoPreciosArtificialmenteBajos {
+    if (!Number.isFinite(presupuestoOficial) || presupuestoOficial <= 0) {
+      throw new Error('El presupuesto oficial debe ser mayor a cero.');
+    }
     if (ofertas.length === 0) {
       throw new Error('Se requiere al menos una oferta para el análisis de precios.');
+    }
+    for (const o of ofertas) {
+      if (!Number.isFinite(o.valor) || o.valor < 0) {
+        throw new Error(`El valor ofertado por "${o.nombre}" no es válido.`);
+      }
     }
 
     const n = ofertas.length;
@@ -56,14 +64,14 @@ export class AbnormallyLowPriceEngine {
         ? (valoresOrdenados[mitad - 1] + valoresOrdenados[mitad]) / 2
         : valoresOrdenados[mitad];
 
-    // Umbral inferior CCE: media - 1.5 * desviación, o 75% del presupuesto si hay baja dispersión
+    // Umbral inferior CCE: media - 1.5 * desviación, o 75% del presupuesto si hay baja dispersión (o n === 1)
     const umbral1 = media - 1.5 * desviacion;
     const umbral2 = presupuestoOficial * 0.75;
-    const umbralSospecha = Math.min(umbral1, umbral2);
+    const umbralSospecha = desviacion === 0 ? umbral2 : Math.min(umbral1, umbral2);
 
     const ofertasAnalizadas: OfertaAnalisisPrecio[] = ofertas.map((o) => {
       const zScore = desviacion > 0 ? Number(((o.valor - media) / desviacion).toFixed(2)) : 0;
-      const desviacionMediaPct = Number((((o.valor - media) / media) * 100).toFixed(2));
+      const desviacionMediaPct = media > 0 ? Number((((o.valor - media) / media) * 100).toFixed(2)) : 0;
       const esSospechosa = o.valor < umbralSospecha || zScore < -1.5;
 
       let motivo = undefined;

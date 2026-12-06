@@ -173,7 +173,7 @@ export class PrecontractualEngine {
       codigosUNSPSC: ['43230000', '81111800', '81111500', '80101500'],
       modalidadSeleccion: 'Licitación Pública',
       justificacionJuridicaModalidad:
-        'Por la cuantía (\$3.850.000.000 COP) superior a la menor cuantía de la entidad y la naturaleza de servicios de tecnología e ingeniería con componente de desarrollo intelectual (Art. 2 num. 1 Ley 1150 de 2007).',
+        'Por la cuantía ($3.850.000.000 COP) superior a la menor cuantía de la entidad y la naturaleza de servicios de tecnología e ingeniería con componente de desarrollo intelectual (Art. 2 num. 1 Ley 1150 de 2007).',
       presupuestoOficialCOP: 3850000000,
       analisisSectorMercadoResumen:
         'Se consultaron cotizaciones de 4 proveedores del mercado y precios históricos en SECOP II de los últimos 24 meses. Se proyecta un AIU del 23% y precios unitarios conformes al IPC/DANE.',
@@ -585,7 +585,7 @@ export class PrecontractualEngine {
     } else if (ratioCobertura >= 0.5) {
       dictamenViabilidad = 'NO_VIABLE_REQUIERE_CONSORCIO';
       recomendaciones.push(
-        'Déficit de capital de trabajo detectado (\$ ' +
+        'Déficit de capital de trabajo detectado ($ ' +
           Math.abs(deficitSuperavitCajaCOP).toLocaleString('es-CO') +
           ' COP). Se recomienda NO presentarse de forma individual. La opción estratégica óptima es conformar un Consorcio o Unión Temporal con un socio financiero (Art. 7 Ley 80).'
       );

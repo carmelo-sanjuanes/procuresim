@@ -388,9 +388,16 @@ export class ScoringFormulasEngine {
     puntajeMaximoEconomico = 60,
     factorTRMAleatorio = 0.02
   ): ResultadoSimulacionEconomica {
-    const ofertasValidas = ofertas.filter(
-      (o) => o.habilitado && o.valorOfertado > 0 && o.valorOfertado <= presupuestoOficial
-    );
+    const ofertasValidas =
+      Number.isFinite(presupuestoOficial) && presupuestoOficial > 0
+        ? ofertas.filter(
+            (o) =>
+              o.habilitado &&
+              Number.isFinite(o.valorOfertado) &&
+              o.valorOfertado > 0 &&
+              o.valorOfertado <= presupuestoOficial
+          )
+        : [];
 
     if (ofertasValidas.length === 0) {
       return {
@@ -476,7 +483,7 @@ export class ScoringFormulasEngine {
 
     // Calcular puntaje para cada oferta
     const calificadas: ResultadoCalificacionOferta[] = ofertas.map((o) => {
-      if (!o.habilitado || o.valorOfertado > presupuestoOficial) {
+      if (!o.habilitado || !Number.isFinite(o.valorOfertado) || o.valorOfertado <= 0 || o.valorOfertado > presupuestoOficial) {
         return {
           ofertaId: o.id,
           nombreProponente: o.nombreProponente,
@@ -491,7 +498,13 @@ export class ScoringFormulasEngine {
           posicion: 999,
           esPrecioArtificialmenteBajo: false,
           diferenciaConMediaOMediana: 0,
-          detallesCalculo: o.motivoInhabilitacion || 'Rechazada: Supera presupuesto oficial'
+          detallesCalculo:
+            o.motivoInhabilitacion ||
+            (!o.habilitado
+              ? 'Rechazada: Proponente inhabilitado'
+              : !Number.isFinite(o.valorOfertado) || o.valorOfertado <= 0
+                ? 'Rechazada: Valor ofertado inválido o menor/igual a cero'
+                : 'Rechazada: Supera presupuesto oficial')
         };
       }
 
@@ -501,7 +514,7 @@ export class ScoringFormulasEngine {
       if (metodo === 'MENOR_PRECIO') {
         ptsEcon = Number((puntajeMaximoEconomico * (calculoBase / o.valorOfertado)).toFixed(2));
       } else {
-        const factorDiferencia = dif / calculoBase;
+        const factorDiferencia = calculoBase > 0 ? dif / calculoBase : 1;
         ptsEcon = Number(Math.max(0, puntajeMaximoEconomico * (1 - factorDiferencia)).toFixed(2));
       }
 
@@ -509,7 +522,7 @@ export class ScoringFormulasEngine {
       const ptsDiscapacidad = o.empleadosDiscapacidad ? 2 : 0;
       const ptsMiPyme = o.esMiPyme ? 5 : 0;
       const ptsMujeres = o.esEmpresaMujeres ? 3 : 0;
-      const ptsCalidad = o.puntajeCalidadTecnica || 20;
+      const ptsCalidad = Number.isFinite(o.puntajeCalidadTecnica) ? Math.max(0, o.puntajeCalidadTecnica) : 0;
 
       const total = Number(
         (ptsEcon + ptsCalidad + ptsIndustria + ptsDiscapacidad + ptsMiPyme + ptsMujeres).toFixed(2)
@@ -535,8 +548,11 @@ export class ScoringFormulasEngine {
       };
     });
 
-    // Ordenar por puntaje total descendente y aplicar reglas de desempate
+    // Ordenar por puntaje total descendente y aplicar reglas de desempate (rechazadas siempre al final)
     calificadas.sort((a, b) => {
+      if ((a.posicion === 999) !== (b.posicion === 999)) {
+        return a.posicion === 999 ? 1 : -1;
+      }
       if (b.puntajeTotal !== a.puntajeTotal) {
         return b.puntajeTotal - a.puntajeTotal;
       }
@@ -556,9 +572,12 @@ export class ScoringFormulasEngine {
       return b.puntajeEconomico - a.puntajeEconomico;
     });
 
-    // Asignar posiciones ordinales
-    calificadas.forEach((c, idx) => {
-      c.posicion = idx + 1;
+    // Asignar posiciones ordinales solo a ofertas válidas
+    let pos = 1;
+    calificadas.forEach((c) => {
+      if (c.posicion !== 999) {
+        c.posicion = pos++;
+      }
     });
 
     return {
@@ -594,26 +613,32 @@ export class ScoringFormulasEngine {
     kResidualTotalCOP: number;
     formulaDesglose: string;
   } {
-    const smmlv = datos.smmlvValorCOP || SMMLV_2026; // SMMLV de referencia
+    const numPos = (v: number) => (Number.isFinite(v) && v >= 0 ? v : 0);
+    const smmlv = Number.isFinite(datos.smmlvValorCOP) && datos.smmlvValorCOP > 0 ? datos.smmlvValorCOP : SMMLV_2026; // SMMLV de referencia
+    const experienciaSMMLV = numPos(datos.experienciaSMMLV);
+    const capacidadFinancieraLiquidez = numPos(datos.capacidadFinancieraLiquidez);
+    const profesionalesTecnicos = numPos(datos.profesionalesTecnicos);
+    const ingresosOperacionalesSMMLV = numPos(datos.ingresosOperacionalesSMMLV);
+    const saldosContratosEnEjecucionCOP = numPos(datos.saldosContratosEnEjecucionCOP);
 
     // 1. Experiencia (E) en SMMLV: Puntaje según tabla CCE
-    const puntajeE = Math.min(100, (datos.experienciaSMMLV / 5000) * 100);
+    const puntajeE = Math.min(100, (experienciaSMMLV / 5000) * 100);
 
     // 2. Capacidad Financiera (CF): Basada en Índice de Liquidez
-    const puntajeCF = Math.min(100, (datos.capacidadFinancieraLiquidez / 2.5) * 100);
+    const puntajeCF = Math.min(100, (capacidadFinancieraLiquidez / 2.5) * 100);
 
     // 3. Capacidad Técnica (CT): Basada en ingenieros y arquitectos vinculados
-    const puntajeCT = Math.min(100, datos.profesionalesTecnicos * 10);
+    const puntajeCT = Math.min(100, profesionalesTecnicos * 10);
 
     // 4. Capacidad de Organización (CO): Ingresos en SMMLV
-    const puntajeCO = Math.min(100, (datos.ingresosOperacionalesSMMLV / 10000) * 100);
+    const puntajeCO = Math.min(100, (ingresosOperacionalesSMMLV / 10000) * 100);
 
     // Capacidad Máxima de Contratación (en SMMLV ponderado CCE)
     const factorPonderado = (puntajeE * 0.4 + puntajeCF * 0.2 + puntajeCT * 0.2 + puntajeCO * 0.2) / 100;
-    const capacidadContratacionCOP = factorPonderado * datos.ingresosOperacionalesSMMLV * smmlv * 1.5;
+    const capacidadContratacionCOP = factorPonderado * ingresosOperacionalesSMMLV * smmlv * 1.5;
 
     // K-Residual = Capacidad Total - Saldo de Contratos en Ejecución (SCE)
-    const kResidualTotalCOP = Math.max(0, capacidadContratacionCOP - datos.saldosContratosEnEjecucionCOP);
+    const kResidualTotalCOP = Math.max(0, capacidadContratacionCOP - saldosContratosEnEjecucionCOP);
 
     return {
       puntajeE: Number(puntajeE.toFixed(1)),
@@ -621,7 +646,7 @@ export class ScoringFormulasEngine {
       puntajeCT: Number(puntajeCT.toFixed(1)),
       puntajeCO: Number(puntajeCO.toFixed(1)),
       capacidadContratacionCOP: Number(capacidadContratacionCOP.toFixed(0)),
-      saldoContratosEjecucionCOP: datos.saldosContratosEnEjecucionCOP,
+      saldoContratosEjecucionCOP: saldosContratosEnEjecucionCOP,
       kResidualTotalCOP: Number(kResidualTotalCOP.toFixed(0)),
       formulaDesglose: `KR = [(E*40% + CF*20% + CT*20% + CO*20%) * Ingresos * 1.5] - SCE`
     };
@@ -690,7 +715,7 @@ export class ScoringFormulasEngine {
     nombreFormula: string;
     descripcion: string;
   } {
-    const normalizado = Math.min(99, Math.max(0, Math.floor(dosDigitos)));
+    const normalizado = Number.isFinite(dosDigitos) ? Math.min(99, Math.max(0, Math.floor(dosDigitos))) : 0;
     const encontrado =
       this.RANGOS_CCE_VARIABLES_EXOGENAS.find(
         (r) => normalizado >= r.rangoMin && normalizado <= r.rangoMax
@@ -708,6 +733,7 @@ export class ScoringFormulasEngine {
    * Extrae los dos últimos dígitos (decimales o enteros) del valor de la TRM
    */
   public static extraerDigitosTRM(trm: number): number {
+    if (!Number.isFinite(trm) || trm < 0) return 0;
     // Si la TRM tiene decimales (ej: 4185.50), toma los 2 decimales (50)
     // Si es entera o se redondea, toma los 2 últimos dígitos enteros (85)
     const str = trm.toFixed(2);
@@ -716,7 +742,7 @@ export class ScoringFormulasEngine {
       return parseInt(partes[1].substring(0, 2), 10);
     }
     const enteros = partes[0];
-    return parseInt(enteros.substring(enteros.length - 2), 10);
+    return parseInt(enteros.substring(Math.max(0, enteros.length - 2)), 10);
   }
 
   /**
@@ -728,7 +754,10 @@ export class ScoringFormulasEngine {
     nombreFormula: string;
     codigoVerificacion: string;
   } {
-    const balota = balotaFijada || Math.floor(Math.random() * 6) + 1;
+    const balota =
+      balotaFijada !== undefined && Number.isFinite(balotaFijada)
+        ? Math.min(6, Math.max(1, Math.round(balotaFijada)))
+        : Math.floor(Math.random() * 6) + 1;
     const metodos: MetodoCalificacionEconomica[] = [
       'MEDIA_ARITMETICA_SIMPLE',
       'MEDIA_ARITMETICA_ALTA_TRM',
@@ -768,7 +797,7 @@ export class ScoringFormulasEngine {
   ): string {
     const fecha = new Date().toLocaleDateString('es-CO', { year: 'numeric', month: 'long', day: 'numeric' });
     const hora = new Date().toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' });
-    const ganadora = resultado.ofertasCalificadas.find((o) => o.posicion === 1) || resultado.ofertasCalificadas[0];
+    const ganadora = resultado.ofertasCalificadas.find((o) => o.posicion === 1);
 
     return `ACTA DE AUDIENCIA PÚBLICA DE EVALUACIÓN ECONÓMICA Y ADJUDICACIÓN
 PROCESO DE SELECCIÓN: ${procesoInfo.numeroProceso}

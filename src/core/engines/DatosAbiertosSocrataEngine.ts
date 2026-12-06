@@ -1,7 +1,7 @@
 // Servicio de Integración en Vivo con la API Socrata de Datos Abiertos Colombia (SECOP II)
 // Endpoint Oficial: https://www.datos.gov.co/resource/p6dx-8zbt.json (SECOP II - Procesos de contratación)
 import { SMMLV_2026 } from '../domain/constants';
-import type { ProcesoContratacion, ModalidadContratacion, EstadoProceso } from '../domain/types';
+import type { ProcesoContratacion, ModalidadContratacion } from '../domain/types';
 import { ENTIDADES_DEMO } from '../../mock-data/entidadesDemo';
 import { RiskMatrixEngine } from './RiskMatrixEngine';
 import { literalSoql, patronLikeSoql, urlConsultaSocrata } from '../seguridad/entradaSegura';
@@ -228,7 +228,7 @@ export class DatosAbiertosSocrataEngine {
         total: data.length,
         mensaje: `Se recuperaron ${data.length} procesos reales en vivo desde Datos Abiertos Colombia (datos.gov.co).`
       };
-    } catch (err) {
+    } catch {
       // Fallback a la caché offline representativa
       let resultados = [...this.PROCESOS_OFFLINE_CACHE];
 
@@ -262,7 +262,7 @@ export class DatosAbiertosSocrataEngine {
    */
   public static transformarEnProcesoSimulador(
     raw: ProcesoDatosAbiertosRaw,
-    entidadId: string = 'ENT-01'
+    _entidadId: string = 'ENT-01'
   ): ProcesoContratacion {
     const presupuesto = Number(raw.precio_base) || 1500000000;
     const ref = raw.referencia_del_proceso || `PROC-SOCRATA-${Date.now().toString().slice(-4)}`;

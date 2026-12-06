@@ -212,7 +212,7 @@ export class DynamicMarketSupplierEngine {
           });
         }
       }
-    } catch (e) {
+    } catch {
       // Si la red falla, generamos síntesis sectorial nacional
     }
 

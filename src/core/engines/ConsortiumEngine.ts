@@ -15,7 +15,7 @@ export class ConsortiumEngine {
     const porcentajeTotal = Number(
       miembros.reduce((acc, m) => acc + (m.porcentajeParticipacion || 0), 0).toFixed(2)
     );
-    const esValido100Pct = Math.round(porcentajeTotal) === 100;
+    const esValido100Pct = miembros.length > 0 && porcentajeTotal === 100;
 
     // Sumatoria consolidada de cuentas contables según fórmula de CCE
     const activoCteTotal = miembros.reduce((acc, m) => acc + (m.activoCorriente || 0), 0);
@@ -80,7 +80,8 @@ export class ConsortiumEngine {
         clamp(m.puntosExperiencia, ConsortiumEngine.CR_MAX_E) +
         clamp(m.puntosCapTecnica, ConsortiumEngine.CR_MAX_CT) +
         clamp(m.puntosCapFinanciera, ConsortiumEngine.CR_MAX_CF);
-      const cr = Math.round((m.ingresosOperacionalesMaxCOP as number) * (puntos / ConsortiumEngine.CR_DIVISOR) - (m.saldoContratosEjecucionCOP || 0));
+      const sce = Number.isFinite(m.saldoContratosEjecucionCOP) ? Math.max(0, m.saldoContratosEjecucionCOP || 0) : 0;
+      const cr = Math.max(0, Math.round((m.ingresosOperacionalesMaxCOP as number) * (puntos / ConsortiumEngine.CR_DIVISOR) - sce));
       return { id: m.id, razonSocial: m.razonSocial, crCOP: cr };
     });
     const calculados = porMiembro.filter((x) => x.crCOP !== null);

@@ -12,3 +12,4 @@ No se borran: son el historial. Estado de cada ronda en la tabla de abajo.
 |---|---|---|
 | 000 | Ronda 6 (H-001 a H-003): corregida sin prompt previo | Aceptado por Antigravity (12/12 tests Vitest, diff verificado) |
 | 001 | H-004 y H-006: Guía Cowork, SMMLV $1.750.905 y pruebas SecopIncidents | `INFORME_001.md` entregado (16/16 tests Vitest, build y lint 0 errores) |
+| 002 | Superposición recordatorio CDP en `ContractFlowchartView.tsx` y SMMLV 2026 en `vista_previa_procuresim_vanilla.html` | `INFORME_002.md` entregado (84/84 tests Vitest, build y lint 0 errores) |

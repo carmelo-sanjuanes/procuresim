@@ -997,7 +997,7 @@ export const ContractFlowchartView: React.FC = () => {
   }
 
   return (
-    <div className="flex-1 bg-white text-slate-900 overflow-y-auto animate-fadeIn select-none p-4 sm:p-8 flex flex-col items-center justify-start min-h-full">
+    <div className={`flex-1 bg-white text-slate-900 overflow-y-auto animate-fadeIn select-none p-4 sm:p-8 flex flex-col items-center justify-start min-h-full ${cdpPendiente && !numeroCdp && paso > 1 ? 'pb-44 sm:pb-44' : ''}`}>
       <div className="max-w-2xl w-full mx-auto space-y-6 my-auto py-2">
 
         {/* Barra Superior Contextual: Emerge ÚNICAMENTE cuando ya hay contexto activo (paso > 1 o checklist), nunca al inicio */}

@@ -337,7 +337,7 @@ export class NationalEntityClassifierEngine {
           });
         }
       }
-    } catch (e) {
+    } catch {
       // Si la red falla o está offline, la inferencia heurística nacional ya garantiza respuesta instantánea
     }
 

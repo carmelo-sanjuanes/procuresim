@@ -1,6 +1,6 @@
 // Motor Generador de Documentos Precontractuales y Contractuales
 // Basado en Ley 80/1993, Ley 1150/2007, Decreto 1082/2015 y Documentos Tipo CCE
-import { Document, Packer, Paragraph, TextRun, HeadingLevel, Table, TableRow, TableCell, WidthType, BorderStyle, AlignmentType } from 'docx';
+import { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType } from 'docx';
 import { saveAs } from 'file-saver';
 import type { ProcesoContratacion } from '../domain/types';
 import { SMMLV_2026 } from '../domain/constants';

@@ -1,6 +1,5 @@
 // Motor de Cascada Secuencial de Desempates Multicriterio
 // Conforme al Artículo 35 de la Ley 2069 de 2020 (Ley de Emprendimiento) y Decreto 1860 de 2021
-import type { ProponenteDatos } from '../domain/types';
 
 export interface OferenteEmpatado {
   id: string;

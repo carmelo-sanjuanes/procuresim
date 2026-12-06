@@ -21,9 +21,10 @@ export interface Hito {
 const hoyISO = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 export function quintoHabilDeAbril(terminacion: string): string {
-  const [y, m] = terminacion.split('-').map(Number);
-  const anio = m >= 4 ? y + 1 : y;
-  return sumarDiasHabiles(`${anio}-03-31`, 5);
+  if (!esFechaValida(terminacion)) return '';
+  const [y] = terminacion.split('-').map(Number);
+  const enEsteAnio = sumarDiasHabiles(`${y}-03-31`, 5);
+  return terminacion <= enEsteAnio ? enEsteAnio : sumarDiasHabiles(`${y + 1}-03-31`, 5);
 }
 
 export function construirLineaTiempo(cEntrada: Record<string, string>, actasEntrada: ActaPago[], ahora: Date = new Date()): { hitos: Hito[]; avisos: string[] } {
@@ -31,7 +32,8 @@ export function construirLineaTiempo(cEntrada: Record<string, string>, actasEntr
   const c: Record<string, string> = { ...cEntrada, t_publicacion: ok(cEntrada?.t_publicacion), t_prepliego: ok(cEntrada?.t_prepliego), t_cierre: ok(cEntrada?.t_cierre), t_informe: ok(cEntrada?.t_informe), t_adjud: ok(cEntrada?.t_adjud), k_inicio: ok(cEntrada?.k_inicio), l_term: ok(cEntrada?.l_term) };
   const actas = (Array.isArray(actasEntrada) ? actasEntrada : []).filter((a) => a && esFechaValida(a.fecha));
   const P = TerminosProcesalesEngine.PLAZOS;
-  const hoy = hoyISO(ahora);
+  const ahoraValida = ahora instanceof Date && !Number.isNaN(ahora.getTime()) ? ahora : new Date();
+  const hoy = hoyISO(ahoraValida);
   const crudos: Omit<Hito, 'estado' | 'diasHabiles' | 'proximo'>[] = [];
   const add = (h: Omit<Hito, 'estado' | 'diasHabiles' | 'proximo'>) => { if (h.fecha) crudos.push(h); };
   const avisos: string[] = [];
