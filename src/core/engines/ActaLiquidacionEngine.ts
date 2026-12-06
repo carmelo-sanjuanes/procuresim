@@ -17,13 +17,26 @@ export interface DatosActaLiquidacion {
   supervisor: string;
 }
 
+/** Quita caracteres de control que vuelven inválido el XML de Word. */
+const limpio = (t: string) => t.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, '');
+const txt = (t?: string, respaldo = 'Por definir') => {
+  const s = t ? limpio(t).trim() : '';
+  return s || respaldo;
+};
+
 const p = (text: string, bold = false) =>
-  new Paragraph({ spacing: { after: 160 }, children: [new TextRun({ text, bold })] });
+  new Paragraph({ spacing: { after: 160 }, children: [new TextRun({ text: limpio(text), bold })] });
 const h = (text: string) =>
-  new Paragraph({ heading: HeadingLevel.HEADING_2, children: [new TextRun(text)] });
+  new Paragraph({ heading: HeadingLevel.HEADING_2, children: [new TextRun(limpio(text))] });
 
 export const construirActaLiquidacion = (d: DatosActaLiquidacion): Document => {
   const bilateral = d.tipoLiquidacion === 'BILATERAL_MUTUO_ACUERDO';
+  const nitLimpio = limpio(d.nit || '').trim();
+  const valorValido = Number.isFinite(d.valorContrato) && d.valorContrato >= 0;
+  const valorTexto = valorValido
+    ? `$${d.valorContrato.toLocaleString('es-CO')} COP (${(d.valorContrato / SMMLV_2026).toFixed(1)} SMMLV 2026)`
+    : 'Por definir';
+
   return new Document({
     sections: [
       {
@@ -38,14 +51,12 @@ export const construirActaLiquidacion = (d: DatosActaLiquidacion): Document => {
               })
             ]
           }),
-          p(`Entidad contratante: ${d.entidad || 'Por definir'}${d.nit ? ` — NIT ${d.nit}` : ''}`),
-          p(`Contratista: ${d.contratista || 'Por definir'}`),
-          p(`Contrato N° ${d.numeroContrato}`),
-          p(`Objeto: ${d.objeto || 'Por definir'}`),
-          p(`Tipología del objeto: ${d.etiquetaTipologia}`),
-          p(
-            `Valor del contrato: $${d.valorContrato.toLocaleString('es-CO')} COP (${(d.valorContrato / SMMLV_2026).toFixed(1)} SMMLV 2026)`
-          ),
+          p(`Entidad contratante: ${txt(d.entidad)}${nitLimpio ? ` — NIT ${nitLimpio}` : ''}`),
+          p(`Contratista: ${txt(d.contratista)}`),
+          p(`Contrato N° ${txt(d.numeroContrato)}`),
+          p(`Objeto: ${txt(d.objeto)}`),
+          p(`Tipología del objeto: ${txt(d.etiquetaTipologia)}`),
+          p(`Valor del contrato: ${valorTexto}`),
           h('Fundamento'),
           p(
             bilateral
@@ -53,15 +64,15 @@ export const construirActaLiquidacion = (d: DatosActaLiquidacion): Document => {
               : 'Vencido el término de la liquidación bilateral sin acuerdo, o ante la inasistencia del contratista, la entidad liquida unilateralmente dentro de los dos (2) meses siguientes (Art. 11 Ley 1150 de 2007), mediante acto administrativo motivado sujeto a recurso de reposición.'
           ),
           h('Recibo de la prestación'),
-          p(d.constanciaRecibo),
+          p(txt(d.constanciaRecibo)),
           h('Balance económico'),
           p(
             'Valores ejecutados, pagos realizados, saldos a favor o en contra y liberación de recursos: por conciliar y certificar por la Supervisión y la Tesorería.'
           ),
           h('Salvedades'),
-          p(d.salvedades.trim() || 'Sin salvedades registradas.'),
+          p(txt(d.salvedades, 'Sin salvedades registradas.')),
           h('Firmas'),
-          p(`Supervisor: ${d.supervisor}`),
+          p(`Supervisor: ${txt(d.supervisor)}`),
           p('Ordenador del gasto: ______________________'),
           p(bilateral ? 'Contratista: ______________________' : 'Notifíquese al contratista y a la aseguradora garante.')
         ]
@@ -73,5 +84,6 @@ export const construirActaLiquidacion = (d: DatosActaLiquidacion): Document => {
 export const descargarActaLiquidacionWord = async (d: DatosActaLiquidacion) => {
   const bilateral = d.tipoLiquidacion === 'BILATERAL_MUTUO_ACUERDO';
   const blob = await Packer.toBlob(construirActaLiquidacion(d));
-  saveAs(blob, `${bilateral ? 'Acta_Liquidacion' : 'Resolucion_Liquidacion'}_${d.numeroContrato.replace(/[^\w-]/g, '_')}.docx`);
+  const numContrato = txt(d.numeroContrato, 'sin_numero').replace(/[^\w-]/g, '_');
+  saveAs(blob, `${bilateral ? 'Acta_Liquidacion' : 'Resolucion_Liquidacion'}_${numContrato}.docx`);
 };

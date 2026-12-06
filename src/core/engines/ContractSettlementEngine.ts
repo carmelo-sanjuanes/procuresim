@@ -33,19 +33,30 @@ export interface BalanceLiquidacionFinal {
 
 export class ContractSettlementEngine {
   public static liquidar(parametros: ParametrosLiquidacionContrato): BalanceLiquidacionFinal {
-    const valorConvenido = parametros.valorInicialCOP + parametros.adicionesCOP;
-    const valorEjecutado = parametros.valorTotalEjecutadoActasCOP + parametros.mayoresCantidadesReconocidasCOP;
+    const pos = (n: number) => (Number.isFinite(n) ? Math.max(0, n) : 0);
+    const valorInicial = pos(parametros.valorInicialCOP);
+    const adiciones = pos(parametros.adicionesCOP);
+    const valorEjecutadoActas = pos(parametros.valorTotalEjecutadoActasCOP);
+    const mayoresCantidades = pos(parametros.mayoresCantidadesReconocidasCOP);
+    const anticipoDesembolsado = pos(parametros.anticipoDesembolsadoCOP);
+    const anticipoAmortizado = pos(parametros.anticipoAmortizadoCOP);
+    const retenciones = pos(parametros.retencionesPracticadasCOP);
+    const multas = pos(parametros.multasDescontadasCOP);
+
+    const valorConvenido = valorInicial + adiciones;
+    const valorEjecutado = valorEjecutadoActas + mayoresCantidades;
 
     // Recursos presupuestales no ejecutados que la entidad debe descomprometer/liberar
     const saldoLiberar = Math.max(0, valorConvenido - valorEjecutado);
 
     // Anticipo no amortizado
-    const saldoAnticipoPendiente = Math.max(0, parametros.anticipoDesembolsadoCOP - parametros.anticipoAmortizadoCOP);
+    const saldoAnticipoPendiente = Math.max(0, anticipoDesembolsado - anticipoAmortizado);
 
     // Neto a pagar o cobrar
-    // Neto = Ejecutado - Anticipo ya pagado (o amortizado) - Retenciones - Multas
-    const pagosPendientesBrutos = Math.max(0, valorEjecutado - parametros.anticipoAmortizadoCOP);
-    const deducciones = parametros.retencionesPracticadasCOP + parametros.multasDescontadasCOP + saldoAnticipoPendiente;
+    // Neto = Ejecutado - Anticipo amortizado - Retenciones - Multas - Anticipo pendiente
+    const pagosPendientesBrutos = Math.max(0, valorEjecutado - anticipoAmortizado);
+    const excesoAnticipoAmortizado = Math.max(0, anticipoAmortizado - valorEjecutado);
+    const deducciones = retenciones + multas + saldoAnticipoPendiente + excesoAnticipoAmortizado;
 
     let saldoAFavorContratista = 0;
     let saldoAFavorEntidad = 0;
@@ -70,23 +81,23 @@ export class ContractSettlementEngine {
 En la fecha ${fechaHoy}, se reunieron de una parte el Supervisor/Interventor en representación de la entidad ${parametros.nombreEntidad}, y de la otra el Contratista ${parametros.nombreContratista} (NIT ${parametros.nitContratista}), con el fin de suscribir la presente Acta de Liquidación.
 
 1. BALANCE FINANCIERO Y PRESUPUESTAL CONSOLIDADO:
-- Valor Inicial Contratado: $${parametros.valorInicialCOP.toLocaleString('es-CO')} COP
-- Valor Adiciones Formales: $${parametros.adicionesCOP.toLocaleString('es-CO')} COP
+- Valor Inicial Contratado: $${valorInicial.toLocaleString('es-CO')} COP
+- Valor Adiciones Formales: $${adiciones.toLocaleString('es-CO')} COP
 - VALOR TOTAL CONVENIDO: $${valorConvenido.toLocaleString('es-CO')} COP
 - VALOR TOTAL EJECUTADO Y APROBADO: $${valorEjecutado.toLocaleString('es-CO')} COP
 - SALDO A LIBERAR PRESUPUESTALMENTE: $${saldoLiberar.toLocaleString('es-CO')} COP
 
 2. CRUCE DE CUENTAS, ANTICIPOS Y DEDUCCIONES:
-- Anticipo Entregado: $${parametros.anticipoDesembolsadoCOP.toLocaleString('es-CO')} COP
-- Anticipo Amortizado: $${parametros.anticipoAmortizadoCOP.toLocaleString('es-CO')} COP
+- Anticipo Entregado: $${anticipoDesembolsado.toLocaleString('es-CO')} COP
+- Anticipo Amortizado: $${anticipoAmortizado.toLocaleString('es-CO')} COP
 - Saldo de Anticipo Pendiente: $${saldoAnticipoPendiente.toLocaleString('es-CO')} COP
-- Descuentos de Ley / Multas: $${(parametros.retencionesPracticadasCOP + parametros.multasDescontadasCOP).toLocaleString('es-CO')} COP
+- Descuentos de Ley / Multas: $${(retenciones + multas).toLocaleString('es-CO')} COP
 - SALDO NETO A FAVOR DEL CONTRATISTA: $${saldoAFavorContratista.toLocaleString('es-CO')} COP
 - SALDO A REINTEGRAR A LA ENTIDAD: $${saldoAFavorEntidad.toLocaleString('es-CO')} COP
 
 3. MANIFESTACIÓN DE PAZ Y SALVO Y SALVEDADES:
 ${parametros.incluyeSalvedades
-  ? `SALVEDADES DEL CONTRATISTA: "${parametros.textoSalvedades || 'El contratista se reserva el derecho de acudir a la jurisdicción contencioso administrativa por reclamaciones de desequilibrio económico.'}"`
+  ? `SALVEDADES DEL CONTRATISTA: "${parametros.textoSalvedades?.trim() || 'El contratista se reserva el derecho de acudir a la jurisdicción contencioso administrativa por reclamaciones de desequilibrio económico.'}"`
   : 'Las partes declaran que con el pago del saldo aquí liquidado, se declaran a paz y salvo recíproco por todo concepto derivado del contrato.'}
 
 En constancia se firma por las partes intervinientes.`;

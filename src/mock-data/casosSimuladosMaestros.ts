@@ -150,7 +150,7 @@ export const CASOS_SIMULADOS_MAESTROS: CasoSimuladoMaestro[] = [
     items: [
       { id: 'ITM-OBR-01', codigoUNSPSC: '72141003', descripcionUNSPSC: 'Excavación y explanación en terreno semiduro', detalleTecnico: 'Excavación mecánica para cimentación de calzada y cunetas', unidadMedida: 'METRO_CUBICO', cantidad: 3200, precioUnitarioEstimado: 38000 },
       { id: 'ITM-OBR-02', codigoUNSPSC: '72141004', descripcionUNSPSC: 'Concreto hidráulico MR-42 para placa huella', detalleTecnico: 'Concreto estructural premezclado 3000 PSI reforzado con malla electrosoldada', unidadMedida: 'METRO_CUBICO', cantidad: 680, precioUnitarioEstimado: 850000 },
-      { id: 'ITM-OBR-03', codigoUNSPSC: '72141008', descripcionUNSPSC: 'Piedra pegada para franjas intermedias ciclópeas', detalleTecnico: 'Mampostería de piedra media zanja y mortero 1:3', unidadMedida: 'METRO_CUADRADO', cantidad: 1450, precioUnitarioEstimado: 135000 }
+      { id: 'ITM-OBR-03', codigoUNSPSC: '72141008', descripcionUNSPSC: 'Piedra pegada para franjas intermedias ciclópeas', detalleTecnico: 'Mampostería de piedra media zanja y mortero 1:3', unidadMedida: 'METRO_CUADRADO', cantidad: 1400, precioUnitarioEstimado: 136000 }
     ],
     requisitosHabilitantes: {
       exigeRUP: true,
@@ -256,7 +256,7 @@ export const CASOS_SIMULADOS_MAESTROS: CasoSimuladoMaestro[] = [
     solucionBlindaje: 'Consulta de la Guía de Compra del Acuerdo Marco de Dotaciones vigente y emisión de Orden de Compra electrónica en TVEC.',
     items: [
       { id: 'ITM-TV-01', codigoUNSPSC: '53102701', descripcionUNSPSC: 'Overol industrial enterizo antifluido y retardante', detalleTecnico: 'Dril 100% algodón con cintas reflectivas 3M y bordado institucional', unidadMedida: 'UNIDAD', cantidad: 4500, precioUnitarioEstimado: 140000 },
-      { id: 'ITM-TV-02', codigoUNSPSC: '53111501', descripcionUNSPSC: 'Calzado de seguridad dieléctrico con puntera composite', detalleTecnico: 'Bota cuero hidrofugado, suela poliuretano antideslizante certificada ASTM', unidadMedida: 'PAR', cantidad: 3800, precioUnitarioEstimado: 163000 }
+      { id: 'ITM-TV-02', codigoUNSPSC: '53111501', descripcionUNSPSC: 'Calzado de seguridad dieléctrico con puntera composite', detalleTecnico: 'Bota cuero hidrofugado, suela poliuretano antideslizante certificada ASTM', unidadMedida: 'PAR', cantidad: 4000, precioUnitarioEstimado: 155000 }
     ],
     requisitosHabilitantes: {
       exigeRUP: true,
@@ -279,7 +279,7 @@ export const CASOS_SIMULADOS_MAESTROS: CasoSimuladoMaestro[] = [
     id: 'CASO-05-SUPLOS-EPM-TRANSFORMADORES',
     categoria: 'REGIMEN_PRIVADO_SERVICIOS',
     titulo: 'Régimen Privado EPM (Suplos): Suministro de Transformadores 13.2 kV',
-    descripcionBreve: 'Contratación bajo Manual Privado de EPM (Art. 15 Ley 142 de 1994). Gestión B2B transaccional en Suplos.',
+    descripcionBreve: 'Contratación bajo Manual Privado de EPM (Art. 31 Ley 142 de 1994). Gestión B2B transaccional en Suplos.',
     numeroProceso: 'CR-EPM-2026-00318',
     entidadId: 'ENT-EPM',
     modalidad: 'REGIMEN_ESPECIAL',
@@ -355,7 +355,7 @@ export const CASOS_SIMULADOS_MAESTROS: CasoSimuladoMaestro[] = [
     enlace: 'https://service.ariba.com/discovery/ecopetrol/tenders/REQ-ECP-2026-9921',
     tags: ['SAP Ariba', 'Ecopetrol', 'Oil & Gas', 'HSE', 'Phased Array', 'RUC'],
     caracteristicasJuridicas: [
-      'Sociedad de Economía Mixta regida por derecho privado (Art. 76 Ley 1118 de 2006)',
+      'Sociedad de Economía Mixta regida por derecho privado (Art. 6 Ley 1118 de 2006)',
       'Gestión de proveedores 100% en plataforma SAP Ariba Sourcing',
       'Cumplimiento estricto del Código de Ética y Conducta Corporativa y normativa FCPA antisoborno',
       'Póliza de Responsabilidad Civil Extracontractual con amparo de contaminación súbita e imprevista'
@@ -364,7 +364,7 @@ export const CASOS_SIMULADOS_MAESTROS: CasoSimuladoMaestro[] = [
     solucionBlindaje: 'Hoja de vida de inspectores certificados bajo ISO 9712 / ASNT SNT-TC-1A y plan de contingencia ambiental aprobado.',
     items: [
       { id: 'ITM-NDT-01', codigoUNSPSC: '71151101', descripcionUNSPSC: 'Inspección Phased Array y TOFD por kilómetro de tubería', detalleTecnico: 'Ultrasonido multielemento computarizado para detección de grietas en soldaduras', unidadMedida: 'KILOMETRO', cantidad: 85, precioUnitarioEstimado: 95000000 },
-      { id: 'ITM-NDT-02', codigoUNSPSC: '71151105', descripcionUNSPSC: 'Análisis de aptitud para el servicio (Fitness For Service - API 579)', detalleTecnico: 'Modelación por elementos finitos de pérdida de espesor y cálculo de presión de falla', unidadMedida: 'INFORME', cantidad: 35, precioUnitarioEstimado: 183571420 }
+      { id: 'ITM-NDT-02', codigoUNSPSC: '71151105', descripcionUNSPSC: 'Análisis de aptitud para el servicio (Fitness For Service - API 579)', detalleTecnico: 'Modelación por elementos finitos de pérdida de espesor y cálculo de presión de falla', unidadMedida: 'INFORME', cantidad: 25, precioUnitarioEstimado: 257000000 }
     ],
     requisitosHabilitantes: {
       exigeRUP: false,
@@ -387,7 +387,7 @@ export const CASOS_SIMULADOS_MAESTROS: CasoSimuladoMaestro[] = [
     id: 'CASO-07-FNCER-PARQUE-SOLAR-GUAJIRA',
     categoria: 'FNCER_SOLAR',
     titulo: 'Transición Energética: Parque Solar Fotovoltaico 40 MWp + BESS en La Guajira',
-    descripcionBreve: 'Ingeniería, compras y construcción (EPC) con incentivos UPME (Ley 1715/2099), licenciamiento ANLA y consulta previa étnica.',
+    descripcionBreve: 'Ingeniería, compras y construcción (EPC) con incentivos UPME (Ley 1715 de 2014 y Ley 2099 de 2021), licenciamiento ANLA y consulta previa étnica.',
     numeroProceso: 'LP-FENOGE-FNCER-002-2026',
     entidadId: 'ENT-FENOGE',
     modalidad: 'LICITACION_PUBLICA',
@@ -406,7 +406,7 @@ export const CASOS_SIMULADOS_MAESTROS: CasoSimuladoMaestro[] = [
     unspscTexto: 'Generación de energía solar y paneles fotovoltaicos',
     publicada: '2026-09-15',
     cierre: '2026-11-20',
-    enlace: 'https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.LP-FNCER-002-2026',
+    enlace: 'https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.LP-FENOGE-FNCER-002-2026',
     tags: ['FNCER', 'Energía Solar', 'Ley 1715', 'Ley 2099', 'Baterías BESS', 'UPME', 'ANLA', 'Consulta Previa'],
     caracteristicasJuridicas: [
       'Marco de las Leyes 1715 de 2014 y 2099 de 2021 sobre Fuentes No Convencionales de Energía Renovable',
@@ -419,7 +419,7 @@ export const CASOS_SIMULADOS_MAESTROS: CasoSimuladoMaestro[] = [
     items: [
       { id: 'ITM-SOL-01', codigoUNSPSC: '26111607', descripcionUNSPSC: 'Módulos fotovoltaicos monocristalinos bifaciales TOPCon 600W+', detalleTecnico: 'Paneles solares bifaciales grado Tier 1 con certificación IEC 61215 e IEC 61730', unidadMedida: 'UNIDAD', cantidad: 67000, precioUnitarioEstimado: 550000 },
       { id: 'ITM-SOL-02', codigoUNSPSC: '26111604', descripcionUNSPSC: 'Inversores centrales de corriente continua a alterna 3.125 MVA', detalleTecnico: 'Inversor solar centralizado para intemperie IP65 con tecnología Grid Forming', unidadMedida: 'UNIDAD', cantidad: 12, precioUnitarioEstimado: 680000000 },
-      { id: 'ITM-SOL-03', codigoUNSPSC: '26111700', descripcionUNSPSC: 'Sistema BESS de almacenamiento de baterías de litio-ferrofosfato (LFP)', detalleTecnico: 'Contenedorizado 10 MWh / 5 MW con sistema HVAC, extinción de incendios FM200 y BMS', unidadMedida: 'SISTEMA', cantidad: 2, precioUnitarioEstimado: 11495000000 }
+      { id: 'ITM-SOL-03', codigoUNSPSC: '26111700', descripcionUNSPSC: 'Sistema BESS de almacenamiento de baterías de litio-ferrofosfato (LFP)', detalleTecnico: 'Contenedorizado 5 MWh / 2.5 MW con sistema HVAC, extinción de incendios FM200 y BMS', unidadMedida: 'SISTEMA', cantidad: 2, precioUnitarioEstimado: 11495000000 }
     ],
     requisitosHabilitantes: {
       exigeRUP: true,
@@ -473,8 +473,9 @@ export const CASOS_SIMULADOS_MAESTROS: CasoSimuladoMaestro[] = [
     trampaOPeligroAuditado: 'Pretender recibir desembolsos públicos anticipados durante la etapa previa: en las APP la retribución sólo procede cuando las unidades funcionales están terminadas y en operación.',
     solucionBlindaje: 'Estructuración financiera con sindicato de banca multilateral y fondos de capital privado, y garantía bancaria irrevocable de cumplimiento.',
     items: [
-      { id: 'ITM-APP-01', codigoUNSPSC: '72141103', descripcionUNSPSC: 'Unidad Funcional 1: Doble calzada 45 km', detalleTecnico: 'Construcción de calzada bidireccional en pavimento asfáltico modificado con polímeros', unidadMedida: 'KILOMETRO', cantidad: 45, precioUnitarioEstimado: 18500000000 },
-      { id: 'ITM-APP-02', codigoUNSPSC: '72141108', descripcionUNSPSC: 'Unidad Funcional 2: Obras subterráneas y 3 túneles (5.2 km acumulados)', detalleTecnico: 'Excavación método NATM, revestimiento definitivo de concreto y sistema electromecánico SCADA', unidadMedida: 'KILOMETRO', cantidad: 5.2, precioUnitarioEstimado: 98000000000 }
+      { id: 'ITM-APP-01', codigoUNSPSC: '72141103', descripcionUNSPSC: 'Unidad Funcional 1: Doble calzada 45 km', detalleTecnico: 'Construcción de calzada bidireccional en pavimento asfáltico modificado con polímeros', unidadMedida: 'KILOMETRO', cantidad: 45, precioUnitarioEstimado: 18800000000 },
+      { id: 'ITM-APP-02', codigoUNSPSC: '72141108', descripcionUNSPSC: 'Unidad Funcional 2: Obras subterráneas y 3 túneles (5 km acumulados)', detalleTecnico: 'Excavación método NATM, revestimiento definitivo de concreto y sistema electromecánico SCADA', unidadMedida: 'KILOMETRO', cantidad: 5, precioUnitarioEstimado: 99600000000 },
+      { id: 'ITM-APP-03', codigoUNSPSC: '72141104', descripcionUNSPSC: 'Unidad Funcional 3: Rehabilitación y operación de calzada existente (92 km)', detalleTecnico: 'Rehabilitación estructural de pavimento, señalización inteligente ITS y mantenimiento rutinario del corredor', unidadMedida: 'KILOMETRO', cantidad: 92, precioUnitarioEstimado: 5500000000 }
     ],
     requisitosHabilitantes: {
       exigeRUP: true,
@@ -497,7 +498,7 @@ export const CASOS_SIMULADOS_MAESTROS: CasoSimuladoMaestro[] = [
     id: 'CASO-09-INTERADMINISTRATIVO-CIBERSEGURIDAD',
     categoria: 'INTERADMINISTRATIVO_LEY2195',
     titulo: 'Interadministrativo: Centro de Ciberseguridad y Analítica IA',
-    descripcionBreve: 'Contratación directa entre entidades públicas con auditoría del límite de subcontratación privada del 50% (Art. 50 Ley 2195/2022).',
+    descripcionBreve: 'Contratación directa entre entidades públicas con control de ejecución directa y transparencia (Arts. 53 y 56 Ley 2195 de 2022).',
     numeroProceso: 'CI-MINTIC-009-2026',
     entidadId: 'ENT-MINTIC',
     modalidad: 'CONTRATACION_DIRECTA',
@@ -520,7 +521,7 @@ export const CASOS_SIMULADOS_MAESTROS: CasoSimuladoMaestro[] = [
     tags: ['Interadministrativo', 'Ley 2195', 'Anticorrupción', 'Triangulación', 'Ciberseguridad', 'IA'],
     caracteristicasJuridicas: [
       'Art. 2 num. 4 lit. c Ley 1150 de 2007: Contratos interadministrativos proceden si la entidad ejecutora tiene capacidad en su régimen',
-      'Art. 50 Ley 2195 de 2022 (Estatuto Anticorrupción): Prohibición de eludir la licitación pública subcontratando más del 50% del valor del convenio con terceros privados',
+      'Arts. 53 y 56 Ley 2195 de 2022 (Estatuto Anticorrupción): Publicidad, documentos tipo y control contra la elusión de licitación pública mediante subcontratación excesiva con terceros privados',
       'La entidad ejecutora pública debe demostrar capacidad técnica real e infraestructura para desarrollar por sí misma el núcleo del objeto'
     ],
     trampaOPeligroAuditado: 'Triangulación contractual: Que la entidad pública receptora actúe como mera fachada y subcontrate el 85% del valor con empresas de ciberseguridad privadas cobrando una comisión de administración del 15% (delito de celebración indebida de contratos).',
@@ -689,7 +690,7 @@ export const CASOS_SIMULADOS_MAESTROS: CasoSimuladoMaestro[] = [
     solucionBlindaje: 'Acto motivado de calamidad pública con soporte técnico del Consejo Municipal de Gestión del Riesgo y remisión formal inmediata al órgano de control.',
     items: [
       { id: 'ITM-URG-01', codigoUNSPSC: '72141505', descripcionUNSPSC: 'Bolsacretos de 3 toneladas y colocación con grúa sobre pontón', detalleTecnico: 'Celdas geotextiles de alta resistencia para control de socavación ribereña', unidadMedida: 'UNIDAD', cantidad: 1400, precioUnitarioEstimado: 3200000 },
-      { id: 'ITM-URG-02', codigoUNSPSC: '72141501', descripcionUNSPSC: 'Dragado de descolmatación con draga de succión y tubería flotante', detalleTecnico: 'Remoción de sedimentos para reconducir el canal principal del río', unidadMedida: 'METRO_CUBICO', cantidad: 65000, precioUnitarioEstimado: 45000 }
+      { id: 'ITM-URG-02', codigoUNSPSC: '72141501', descripcionUNSPSC: 'Dragado de descolmatación con draga de succión y tubería flotante', detalleTecnico: 'Remoción de sedimentos para reconducir el canal principal del río', unidadMedida: 'METRO_CUBICO', cantidad: 73000, precioUnitarioEstimado: 40000 }
     ],
     requisitosHabilitantes: {
       exigeRUP: false,
@@ -763,7 +764,7 @@ export function casoAProcesoContratacion(c: CasoSimuladoMaestro): ProcesoContrat
     requisitosHabilitantes: c.requisitosHabilitantes,
     criteriosPonderacion: {
       puntajeEconomico: 60,
-      puntajeTecnicoCalidad: 20,
+      puntajeTecnicoCalidad: 24,
       puntajeIndustriaNacional: 10,
       puntajeDiscapacidad: 1,
       puntajeMiPyme: 5

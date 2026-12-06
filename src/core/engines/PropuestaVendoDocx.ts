@@ -11,7 +11,7 @@ const PEND = '[PENDIENTE]';
 /** Quita caracteres de control que vuelven inválido el XML de Word (el archivo no abriría). */
 const limpio = (t: string) => t.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, '');
 const v = (t?: string) => (t && limpio(t).trim() ? limpio(t).trim() : PEND);
-const cop = (n: number) => `$ ${Math.round(n).toLocaleString('es-CO')}`;
+const cop = (n: number) => (Number.isFinite(n) ? `$ ${Math.round(n).toLocaleString('es-CO')}` : PEND);
 const p = (t: string, bold = false) => new Paragraph({ spacing: { after: 140 }, children: [new TextRun({ text: limpio(t), bold })] });
 const h = (t: string) => new Paragraph({ heading: HeadingLevel.HEADING_2, spacing: { before: 240, after: 120 }, children: [new TextRun(limpio(t))] });
 const celda = (t: string, bold = false) => new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: limpio(t), bold, size: 20 })] })] });
@@ -66,10 +66,14 @@ export function construirPropuesta(d: DatosVendo): Document {
       h(`2.1 Integrantes del ${d.tipoAlianza === 'CONSORCIO' ? 'consorcio' : 'la unión temporal'}`),
       tabla([
         ['Integrante', 'NIT', 'Participación', 'Rol', 'Experiencia aportada (SMMLV)', ...(d.tipoAlianza === 'UNION_TEMPORAL' ? ['Actividades'] : [])],
-        ...d.miembros.map((m) => [v(m.razonSocial), v(m.nit), m.porcentaje ? `${m.porcentaje} %` : PEND, m.esLider ? 'Líder / representante' : 'Integrante', m.experienciaSMMLV ? String(m.experienciaSMMLV) : '—', ...(d.tipoAlianza === 'UNION_TEMPORAL' ? [v(m.actividades)] : [])])
+        ...d.miembros.map((m) => {
+          const pct = Number.isFinite(m.porcentaje) && m.porcentaje > 0 ? m.porcentaje : 0;
+          const expSmmlv = Number.isFinite(m.experienciaSMMLV) && m.experienciaSMMLV > 0 ? String(m.experienciaSMMLV) : '—';
+          return [v(m.razonSocial), v(m.nit), pct > 0 ? `${pct} %` : PEND, m.esLider ? 'Líder / representante' : 'Integrante', expSmmlv, ...(d.tipoAlianza === 'UNION_TEMPORAL' ? [v(m.actividades)] : [])];
+        })
       ]),
-      ...(Math.round(d.miembros.reduce((x, m) => x + (m.porcentaje || 0), 0)) !== 100 ? [p(`[REVISAR] Las participaciones no suman 100 %.`)] : []),
-      p(`Representante designado: ${v((d.miembros.find((m) => m.esLider)?.razonSocial) || '')}${c.q_rep && d.miembros.find((m) => m.esLider)?.razonSocial === c.q_razon ? `, actuando por medio de ${c.q_rep}` : ''}.`),
+      ...(Math.round(d.miembros.reduce((x, m) => x + (Number.isFinite(m.porcentaje) && m.porcentaje > 0 ? m.porcentaje : 0), 0)) !== 100 ? [p(`[REVISAR] Las participaciones no suman 100 %.`)] : []),
+      p(`Representante designado: ${v((d.miembros.find((m) => m.esLider)?.razonSocial) || '')}${c.q_rep && d.miembros.find((m) => m.esLider)?.razonSocial === c.q_razon ? `, actuando por medio de ${limpio(c.q_rep)}` : ''}.`),
       p(d.tipoAlianza === 'CONSORCIO'
         ? 'Responsabilidad: en el consorcio, los integrantes responden solidariamente por todas y cada una de las obligaciones derivadas de la propuesta y del contrato; las sanciones por incumplimiento se imponen a todos (Art. 7, numeral 1, Ley 80 de 1993).'
         : 'Responsabilidad: en la unión temporal, los integrantes responden solidariamente por el cumplimiento de la propuesta y del contrato, pero las sanciones por incumplimiento se imponen de acuerdo con la participación de cada uno en la ejecución, cuyos términos y extensión quedan discriminados en el cuadro anterior (Art. 7, numeral 2, Ley 80 de 1993).'),
@@ -90,7 +94,14 @@ export function construirPropuesta(d: DatosVendo): Document {
       ? p(`${PEND} No registraste contratos.`)
       : tabla([
           ['Contratante', 'Objeto', 'Valor (COP)', 'Año', 'UNSPSC', 'SMMLV'],
-          ...d.contratos.map((k) => [v(k.cliente), v(k.objeto), cop(k.valorCOP), String(k.anio || ''), v(k.unspsc), (smmlvDeContrato(k)).toLocaleString('es-CO', { maximumFractionDigits: 1 })])
+          ...d.contratos.map((k) => [
+            v(k.cliente),
+            v(k.objeto),
+            Number.isFinite(k.valorCOP) && k.valorCOP >= 0 ? cop(k.valorCOP) : PEND,
+            Number.isFinite(k.anio) && k.anio > 0 ? String(k.anio) : '',
+            v(k.unspsc),
+            (smmlvDeContrato(k)).toLocaleString('es-CO', { maximumFractionDigits: 1 })
+          ])
         ]),
     p(`Total acreditado${exp.filtrado ? ' en los códigos exigidos' : ''}: ${exp.aplicanSMMLV.toLocaleString('es-CO', { maximumFractionDigits: 1 })} SMMLV. Anexar las certificaciones originales.`),
 
@@ -125,7 +136,10 @@ export function construirPropuesta(d: DatosVendo): Document {
       ['N.º de póliza', v(c.gs_numero)],
       ['Tomador', v(c.gs_tomador || c.q_razon)],
       ['Asegurado', v(c.gs_asegurado || c.p_entidad)],
-      ['Valor asegurado', c.gs_valor ? cop(num(c.gs_valor)) : PEND],
+      ['Valor asegurado', (() => {
+        const gsVal = num(c.gs_valor);
+        return Number.isFinite(gsVal) && gsVal >= 0 ? cop(gsVal) : PEND;
+      })()],
       ['Vigencia hasta', v(c.gs_vigencia)]
     ]),
 
@@ -145,6 +159,6 @@ export function construirPropuesta(d: DatosVendo): Document {
 
 export async function descargarPropuesta(d: DatosVendo): Promise<void> {
   const blob = await Packer.toBlob(construirPropuesta(d));
-  const nombre = (d.campos.p_numero || d.campos.q_razon || 'oferta').replace(/[^\w-]+/g, '_');
+  const nombre = (limpio(d.campos.p_numero || d.campos.q_razon || 'oferta').trim() || 'oferta').replace(/[^\w-]+/g, '_');
   saveAs(blob, `Propuesta_${nombre}.docx`);
 }

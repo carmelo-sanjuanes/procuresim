@@ -54,22 +54,24 @@ export class ContractExecutionLifecycleEngine {
    * según el Decreto 1082 de 2015 (Subsección 1 y 2, Sección 3)
    */
   public static calcularGarantiaUnica(valorContratoCOP: number, tieneAnticipo: boolean = false, porcentajeAnticipo: number = 0) {
-    const valorAnticipo = tieneAnticipo ? (valorContratoCOP * porcentajeAnticipo) / 100 : 0;
+    const valorSeguro = Number.isFinite(valorContratoCOP) ? Math.max(0, valorContratoCOP) : 0;
+    const pctAnticipoSeguro = Number.isFinite(porcentajeAnticipo) ? Math.max(0, Math.min(100, porcentajeAnticipo)) : 0;
+    const valorAnticipo = tieneAnticipo ? (valorSeguro * pctAnticipoSeguro) / 100 : 0;
 
     return {
       cumplimiento: {
         porcentaje: 10,
-        valorCOP: Math.round(valorContratoCOP * 0.10),
+        valorCOP: Math.round(valorSeguro * 0.10),
         vigenciaTexto: 'Plazo contractual y cuatro (4) meses más'
       },
       salariosYPrestaciones: {
         porcentaje: 5,
-        valorCOP: Math.round(valorContratoCOP * 0.05),
+        valorCOP: Math.round(valorSeguro * 0.05),
         vigenciaTexto: 'Plazo contractual y tres (3) años más'
       },
       calidadEstabilidad: {
         porcentaje: 20,
-        valorCOP: Math.round(valorContratoCOP * 0.20),
+        valorCOP: Math.round(valorSeguro * 0.20),
         vigenciaTexto: 'Cinco (5) años para estabilidad de obras / Un (1) año para calidad de bienes o servicios'
       },
       buenManejoAnticipo: tieneAnticipo ? {
@@ -103,15 +105,26 @@ export class ContractExecutionLifecycleEngine {
     // Art. 40 Ley 80/1993 (parágrafo): el valor adicionado no puede exceder el 50 % del valor
     // inicial del contrato expresado en SMMLV. El valor inicial se convierte con el SMMLV del
     // año de suscripción; la adición se convierte con el SMMLV vigente (2026) al adicionar.
+    if (!Number.isFinite(valorInicialCOP) || valorInicialCOP <= 0) {
+      return {
+        esValida: false,
+        porcentajeAdicion: 0,
+        limiteMaximo50COP: 0,
+        mensajeLegal: '❌ Valor inicial inválido: el contrato debe tener un valor inicial mayor a $0 COP para calcular el tope del 50% (Art. 40 Ley 80 de 1993).',
+        riesgoResponsabilidad: 'No es posible validar una adición presupuestal sin un valor inicial válido.'
+      };
+    }
+
+    const adicionSegura = Number.isFinite(valorAdicionPropuestaCOP) ? Math.max(0, valorAdicionPropuestaCOP) : 0;
     const smmlvFirma = smmlvDelAnio(anioSuscripcion);
     const valorInicialSMMLV = valorInicialCOP / smmlvFirma;
-    const adicionSMMLV = valorAdicionPropuestaCOP / SMMLV_2026;
+    const adicionSMMLV = adicionSegura / SMMLV_2026;
     const limiteSMMLV = valorInicialSMMLV * 0.5;
     const limite50 = Math.round(limiteSMMLV * SMMLV_2026);
     const porcentaje = (adicionSMMLV / valorInicialSMMLV) * 100;
     const detalleSmmlv = `Valor inicial: ${valorInicialSMMLV.toFixed(1)} SMMLV (SMMLV ${anioSuscripcion}: $${smmlvFirma.toLocaleString('es-CO')}); tope de adición: ${limiteSMMLV.toFixed(1)} SMMLV ≈ $${limite50.toLocaleString('es-CO')} COP con SMMLV 2026.`;
 
-    if (valorAdicionPropuestaCOP <= limite50) {
+    if (adicionSegura <= limite50) {
       return {
         esValida: true,
         porcentajeAdicion: parseFloat(porcentaje.toFixed(2)),
@@ -160,11 +173,12 @@ export class ContractExecutionLifecycleEngine {
     tipoFalta: 'RETRASO_CRONOGRAMA' | 'INCUMPLIMIENTO_CALIDAD' | 'ABANDONO_OBRA_GRAVE',
     valorContratoCOP: number
   ): ProcedimientoSancionatorioArt86 {
+    const valorSeguro = Number.isFinite(valorContratoCOP) ? Math.max(0, valorContratoCOP) : 0;
     const multaCalculada = tipoFalta === 'RETRASO_CRONOGRAMA'
-      ? Math.round(valorContratoCOP * 0.02) // 2%
+      ? Math.round(valorSeguro * 0.02) // 2%
       : tipoFalta === 'INCUMPLIMIENTO_CALIDAD'
-      ? Math.round(valorContratoCOP * 0.05) // 5%
-      : Math.round(valorContratoCOP * 0.10); // 10% (Cláusula penal / caducidad)
+      ? Math.round(valorSeguro * 0.05) // 5%
+      : Math.round(valorSeguro * 0.10); // 10% (Cláusula penal / caducidad)
 
     const decision: ProcedimientoSancionatorioArt86['decisionAdoptada'] =
       tipoFalta === 'ABANDONO_OBRA_GRAVE' ? 'DECLARATORIA_CADUCIDAD' : 'IMPOSICION_MULTA';
@@ -195,9 +209,16 @@ export class ContractExecutionLifecycleEngine {
     tasaDiariaPct: number,
     topePct: number
   ): { diasRetraso: number; multaBrutaCOP: number; topeCOP: number; multaAplicableCOP: number; seAplicoTope: boolean } {
-    const diasRetraso = Math.max(0, Math.round(plazoDias * (retrasoPct / 100)));
-    const multaBrutaCOP = Math.round(valorContratoCOP * (tasaDiariaPct / 100) * diasRetraso);
-    const topeCOP = Math.round(valorContratoCOP * (topePct / 100));
+    const pos = (n: number) => (Number.isFinite(n) ? Math.max(0, n) : 0);
+    const valorSeguro = pos(valorContratoCOP);
+    const plazoSeguro = pos(plazoDias);
+    const retrasoSeguro = pos(retrasoPct);
+    const tasaSegura = pos(tasaDiariaPct);
+    const topeSeguro = pos(topePct);
+
+    const diasRetraso = Math.round(plazoSeguro * (retrasoSeguro / 100));
+    const multaBrutaCOP = Math.round(valorSeguro * (tasaSegura / 100) * diasRetraso);
+    const topeCOP = Math.round(valorSeguro * (topeSeguro / 100));
     const seAplicoTope = multaBrutaCOP > topeCOP;
     return { diasRetraso, multaBrutaCOP, topeCOP, multaAplicableCOP: seAplicoTope ? topeCOP : multaBrutaCOP, seAplicoTope };
   }
@@ -207,29 +228,58 @@ export class ContractExecutionLifecycleEngine {
    * según el Artículo 11 de la Ley 1150 de 2007 y jurisprudencia del Consejo de Estado
    */
   public static calcularTerminosLiquidacion(fechaTerminacion: string) {
-    const baseDate = new Date(fechaTerminacion);
+    const reglas = [
+      '1. Término Bilateral: El pactado en el contrato o en su defecto cuatro (4) meses siguientes al vencimiento del plazo.',
+      '2. Término Unilateral: Dentro de los dos (2) meses siguientes al vencimiento del término bilateral si el contratista no se presenta o no hay acuerdo.',
+      '3. Término Judicial / Caducidad: Dos (2) años contados a partir del vencimiento del término para liquidar unilateralmente (Art. 164 CPACA).'
+    ];
+
+    let year = NaN;
+    let month = NaN;
+    let day = NaN;
+    const match = /^(\d{4})-(\d{2})-(\d{2})/.exec((fechaTerminacion || '').trim());
+    if (match) {
+      const y = Number(match[1]);
+      const m = Number(match[2]);
+      const d = Number(match[3]);
+      const probe = new Date(Date.UTC(y, m - 1, d));
+      if (probe.getUTCFullYear() === y && probe.getUTCMonth() === m - 1 && probe.getUTCDate() === d) {
+        year = y;
+        month = m;
+        day = d;
+      }
+    } else if (fechaTerminacion) {
+      const parsed = new Date(fechaTerminacion);
+      if (!Number.isNaN(parsed.getTime())) {
+        year = parsed.getUTCFullYear();
+        month = parsed.getUTCMonth() + 1;
+        day = parsed.getUTCDate();
+      }
+    }
+
+    if (!Number.isFinite(year)) {
+      return {
+        plazoBilateralFin: '',
+        plazoUnilateralFin: '',
+        caducidadJudicialFin: '',
+        reglas
+      };
+    }
 
     const sumarMeses = (meses: number): string => {
-      const d = new Date(baseDate);
-      d.setMonth(d.getMonth() + meses);
-      return d.toISOString().split('T')[0];
-    };
-
-    const sumarAnos = (anos: number): string => {
-      const d = new Date(baseDate);
-      d.setFullYear(d.getFullYear() + anos);
-      return d.toISOString().split('T')[0];
+      const totalMeses = year * 12 + (month - 1) + meses;
+      const targetYear = Math.floor(totalMeses / 12);
+      const targetMonth0 = totalMeses % 12;
+      const maxDia = new Date(Date.UTC(targetYear, targetMonth0 + 1, 0)).getUTCDate();
+      const targetDay = Math.min(day, maxDia);
+      return `${String(targetYear).padStart(4, '0')}-${String(targetMonth0 + 1).padStart(2, '0')}-${String(targetDay).padStart(2, '0')}`;
     };
 
     return {
       plazoBilateralFin: sumarMeses(4), // 4 meses legales supletorios
       plazoUnilateralFin: sumarMeses(6), // 2 meses adicionales
-      caducidadJudicialFin: sumarAnos(2), // 2 años de controversias contractuales
-      reglas: [
-        '1. Término Bilateral: El pactado en el contrato o en su defecto cuatro (4) meses siguientes al vencimiento del plazo.',
-        '2. Término Unilateral: Dentro de los dos (2) meses siguientes al vencimiento del término bilateral si el contratista no se presenta o no hay acuerdo.',
-        '3. Término Judicial / Caducidad: Dos (2) años contados a partir del vencimiento del término para liquidar unilateralmente (Art. 164 CPACA).'
-      ]
+      caducidadJudicialFin: sumarMeses(30), // 2 años (24 meses) desde el fin del término unilateral (6 + 24 = 30 meses)
+      reglas
     };
   }
 }
